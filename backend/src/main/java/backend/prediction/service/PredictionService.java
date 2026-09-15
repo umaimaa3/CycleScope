@@ -14,7 +14,7 @@ import java.util.Optional;
 
 // Service responsible for orchestrating the prediction workflow:
 // It gathers the required data, calls the prediction engine,
-// stores predictions, and prepares the response for the frontend.
+// and prepares the calculated prediction for the frontend.
 @Service
 public class PredictionService {
 
@@ -30,27 +30,21 @@ public class PredictionService {
         this.cycleHistoryService = cycleHistoryService;
     }
 
-    // Determines which period start date should be used as the
-    // reference point for generating the next prediction
+    // Determines which confirmed period start date should be used
+    // as the reference point for generating the next prediction
     private LocalDate findReferenceStartDate(CycleData cycleData) {
 
-        Optional<CycleHistory> latestCycle = cycleHistoryService.getLatestCycle();
+        Optional<CycleHistory> currentCycle =
+                cycleHistoryService.getCurrentCycle();
 
-        // Prefer the latest cycle's actual start when available
-        if (latestCycle.isPresent()) {
+        // Once an actual cycle exists, use its confirmed start date
+        if (currentCycle.isPresent() &&
+                currentCycle.get().getActualStartDate() != null) {
 
-            CycleHistory cycle = latestCycle.get();
-
-            if (cycle.getActualStartDate() != null) {
-                return cycle.getActualStartDate();
-            }
-
-            // Otherwise fall back to the latest predicted start
-            return cycle.getPredictedStartDate();
+            return currentCycle.get().getActualStartDate();
         }
 
-        // If there is no cycle history yet, use the onboarding
-        // last-period date from CycleData
+        // If no confirmed cycle exists yet, use the onboarding date
         return LocalDate.parse(cycleData.getLastPeriod());
     }
 
@@ -81,86 +75,39 @@ public class PredictionService {
         return predictedStartDate.plusDays(predictedPeriodLength - 1);
     }
 
-    // Determines whether a new future prediction needs to be generated
-    private boolean needsNewPrediction() {
-
-        Optional<CycleHistory> latestCycle =
-                cycleHistoryService.getLatestCycle();
-
-        // No history means there is no prediction yet
-        if (latestCycle.isEmpty()) {
-            return true;
-        }
+    private CyclePredictionDTO createPredictionDTO( LocalDate referenceDate, int predictedCycleLength,
+    int predictedPeriodLength, LocalDate predictedStartDate) {
 
         LocalDate today = LocalDate.now();
 
-        // Generate a new prediction once the latest predicted cycle
-        // has reached or passed its predicted end date
-        return !latestCycle.get()
-                .getPredictedEndDate()
-                .isAfter(today);
-    }
+        // Calculate the number of days since the current cycle began
+        long diffDays = ChronoUnit.DAYS.between(referenceDate, today);
 
-    // Converts stored cycle-history data into the DTO returned to the frontend
-    private CyclePredictionDTO convertCycleHistoryToDTO(CycleHistory cycle, CycleHistory nextCycle) {
-
-        // Actual start takes priority over the predicted start
-        // when calculating the current cycle day
-        LocalDate cycleStartDate =
-                cycle.getActualStartDate() != null
-                        ? cycle.getActualStartDate()
-                        : cycle.getPredictedStartDate();
-
-        LocalDate today = LocalDate.now();
-
-        // Calculate the number of days since the cycle began
-        long diffDays =
-                ChronoUnit.DAYS.between(cycleStartDate, today);
-
-        // Normalize the result into the valid cycle-day range
+        // Keep the internal cycle day 0-based
         int cycleDayIndex =
-                PredictionEngine.normalizeCycleDay(
-                        (int) diffDays,
-                        cycle.getPredictedCycleLength()
+                PredictionEngine.calculateCycleDayIndex(
+                        (int) diffDays
                 );
-        
+
         // Convert the internal 0-based day into a user-facing 1-based day
         int cycleDay = cycleDayIndex + 1;
-        
-        // Determine the current cycle phase using the prediction engine
+
+        // Determine the current cycle phase
         String phase =
                 PredictionEngine.calculatePhase(
                         cycleDayIndex,
-                        cycle.getPredictedPeriodLength(),
-                        cycle.getPredictedCycleLength()
+                        predictedPeriodLength,
+                        predictedCycleLength
                 );
-        
-        // Package the calculated values into the response DTO
+
+        // Return the dynamically calculated prediction
         return new CyclePredictionDTO(
                 cycleDayIndex,
                 cycleDay,
                 phase,
-                cycle.getPredictedCycleLength(),
-                cycle.getPredictedPeriodLength(),
-                nextCycle.getPredictedStartDate()
-        );
-    }
-
-    // Retrieves the current relevant cycle and the cycle after it,
-    // then converts them into the prediction response
-    private CyclePredictionDTO getCurrentPredictionDTO() {
-
-        CycleHistory currentCycle =
-                cycleHistoryService.getCurrentRelevantCycle()
-                        .orElseThrow();
-
-        CycleHistory nextCycle =
-                cycleHistoryService.getNextCycle(currentCycle)
-                        .orElseThrow();
-
-        return convertCycleHistoryToDTO(
-                currentCycle,
-                nextCycle
+                predictedCycleLength,
+                predictedPeriodLength,
+                predictedStartDate
         );
     }
 
@@ -168,68 +115,30 @@ public class PredictionService {
     // the prediction presented to the frontend
     public CyclePredictionDTO generateNextPrediction() {
 
-        // If the existing prediction is still relevant,
-        // reuse it instead of generating another one
-        if (!needsNewPrediction()) {
-            return getCurrentPredictionDTO();
-        }
-
         // Retrieve the user's cycle configuration
         CycleData cycleData = cycleService.getCycleData();
 
-        // Determine the values used for the next prediction
-        int predictedCycleLength =
-        calculatePredictedCycleLength(cycleData);
-
-        // Determine the date from which the next cycle should be predicted
-        int predictedPeriodLength =
-                calculatePredictedPeriodLength(cycleData);
-
-        // Determine the date from which the next cycle should be predicted
+        // Determine the confirmed date to use as the prediction reference
         LocalDate referenceDate =
                 findReferenceStartDate(cycleData);
 
-        // Calculate the next predicted period start date
+        // Determine the cycle and period lengths used for prediction
+        int predictedCycleLength =
+                calculatePredictedCycleLength(cycleData);
+
+        int predictedPeriodLength =
+                calculatePredictedPeriodLength(cycleData);
+
+        // Calculate the predicted start of the next period
         LocalDate predictedStartDate =
-            calculateNextPredictedStartDate(
-                    referenceDate,
-                    predictedCycleLength);
-        
-        // Calculate the predicted period end date
-        LocalDate predictedEndDate =
-            calculatePredictedEndDate(
-                    predictedStartDate,
-                    predictedPeriodLength);
-        
-        LocalDate today = LocalDate.now();
+                calculateNextPredictedStartDate(
+                        referenceDate,
+                        predictedCycleLength
+                );
 
-        // Determine the number of days since the reference cycle began
-        long diffDays = ChronoUnit.DAYS.between(referenceDate, today);
-
-        // Internal 0-based cycle day
-        int cycleDayIndex = PredictionEngine.normalizeCycleDay((int) diffDays, predictedCycleLength);
-
-        // User-facing 1-based cycle day
-        int cycleDay = cycleDayIndex + 1;
-
-        // Determine the current cycle phase
-        String phase = PredictionEngine.calculatePhase(cycleDayIndex, predictedPeriodLength, predictedCycleLength);
-
-        // Store the prediction in CycleHistory so it can be retained
-        // for future lifecycle tracking and prediction comparison
-        cycleHistoryService.recordPredictedCycle(
-                predictedStartDate,
-                predictedEndDate,
-                predictedCycleLength,
-                predictedPeriodLength,
-                70
-        );
-
-        // Return the calculated prediction to the frontend
-        return new CyclePredictionDTO(
-                cycleDayIndex,
-                cycleDay,
-                phase,
+        // Return the dynamically calculated prediction
+        return createPredictionDTO(
+                referenceDate,
                 predictedCycleLength,
                 predictedPeriodLength,
                 predictedStartDate

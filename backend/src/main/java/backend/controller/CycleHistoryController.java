@@ -1,14 +1,13 @@
 package backend.controller;
 
 import backend.model.CycleHistory;
-import backend.dto.ConfirmPeriodEndRequest;
-import backend.dto.ConfirmPeriodStartRequest;
+import backend.dto.RecordPeriodStartRequest;
+import backend.dto.RecordPeriodEndRequest;
 import backend.service.CycleHistoryService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 
@@ -32,19 +31,11 @@ public class CycleHistoryController {
     }
 
     // GET /api/cycle-history/{id}
-    // Retrieves a specific cycle and updates its lifecycle status first
+    // Retrieves a specific cycle by its database ID
     @GetMapping("/{id}")
     public CycleHistory getCycleById(@PathVariable Long id) {
         return cycleHistoryService.getCycleById(id)
-                .map(cycleHistoryService::updateCycleStatus)
-                .orElse(null);
-    }
-
-    // POST /api/cycle-history
-    // Creates a new cycle-history record
-    @PostMapping
-    public CycleHistory createCycle(@RequestBody CycleHistory cycleHistory) {
-        return cycleHistoryService.saveCycleHistory(cycleHistory);
+        .orElse(null);
     }
 
     // GET /api/cycle-history/latest
@@ -56,37 +47,34 @@ public class CycleHistoryController {
     }
 
     // GET /api/cycle-history/current
-    // Determines which cycle is relevant to today's date
+    // Returns the current active cycle
     @GetMapping("/current")
-    public CycleHistory getCurrentRelevantCycle() {
-        return cycleHistoryService.getCurrentRelevantCycle()
+    public CycleHistory getCurrentCycle() {
+        return cycleHistoryService.getCurrentCycle()
                 .orElse(null);
     }
 
-    // POST /api/cycle-history/{id}/confirm-start
-    // Receives the date the user confirms as their actual period start
-    @PostMapping("/{id}/confirm-start")
-    public ResponseEntity<CycleHistory> confirmPeriodStart(
-            @PathVariable Long id,
-            @RequestBody ConfirmPeriodStartRequest request
-    ) {
+    // POST /api/cycle-history/start
+    // Records a new period start and creates a new active cycle
+    @PostMapping("/start")
+    public ResponseEntity<CycleHistory> recordPeriodStart(
+            @RequestBody RecordPeriodStartRequest request) {
 
         return cycleHistoryService
-                .confirmPeriodStart(id, request.actualStartDate())
+                .recordPeriodStart(request.actualStartDate())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // POST /api/cycle-history/{id}/confirm-end
-    // Receives the date the user confirms as their actual period end
-    @PostMapping("/{id}/confirm-end")
-    public ResponseEntity<CycleHistory> confirmPeriodEnd(
+    // POST /api/cycle-history/{id}/end
+    // Records the actual period end date
+    @PostMapping("/{id}/end")
+    public ResponseEntity<CycleHistory> recordPeriodEnd(
             @PathVariable Long id,
-            @RequestBody ConfirmPeriodEndRequest request
-    ) {
+            @RequestBody RecordPeriodEndRequest request) {
 
         return cycleHistoryService
-                .confirmPeriodEnd(id, request.actualEndDate())
+                .recordPeriodEnd(id, request.actualEndDate())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

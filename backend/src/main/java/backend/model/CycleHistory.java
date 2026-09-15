@@ -19,43 +19,30 @@ public class CycleHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Represents where this cycle currently is in the prediction/confirmation
-    // lifecycle. The initial state is PREDICTED.
+    // Represents if this cycle is currently ACTIVE or COMPLETED
     //
-    // EnumType.STRING stores the enum name (eg. "PREDICTED") in the database
+    // EnumType.STRING stores the enum name (eg. "ACTIVE") in the database
     // rather than its numeric position, making the stored value more readable
     // and safer if the enum order changes
     @Enumerated(EnumType.STRING)
-    private CycleStatus status = CycleStatus.PREDICTED;
+    private CycleStatus status;
 
     // Identifies the cycle's position in the user's historical sequence
     private int cycleNumber;
 
-    // Values predicted by CycleScope for when the user's period will start and end
-    // These remain separate from actual dates so predictions can later be evaluated
-    private LocalDate predictedStartDate;
+    // The dates that a user logs as the start or end of their period
     private LocalDate actualStartDate;
-
-    // Dates supplied or confirmed by the user once the actual cycle events are known
-    // These are kept separate from predictions because predictions must never
-    // overwrite user-confirmed observations
-    private LocalDate predictedEndDate;
     private LocalDate actualEndDate;
 
-    // Predicted length of the entire cycle and the predicted length of the period
-    private int predictedCycleLength;
-    private Integer actualCycleLength;
-
     // Actual cycle and period lengths once enough user-confirmed information exists
-    // Integer is used so these fields can be null while the values are still unknown
-    private int predictedPeriodLength;
+    private Integer actualCycleLength;
     private Integer actualPeriodLength;
 
-    // Difference between the predicted and actual cycle timing, calculated once
-    // actual information becomes available
+    // Stores the difference between a prediction and the actual cycle timing,
+    // if prediction evaluation is used
     private Integer predictionErrorDays;
 
-    // Confidence associated with the prediction
+    // Stores prediction confidence if prediction evaluation uses this field
     private Integer confidence;
     
     // Timestamps used to track when the historical record was created and last updated
@@ -65,19 +52,13 @@ public class CycleHistory {
     public CycleHistory() {
     }
 
-    // Creates a new historical record containing the initial prediction
-    // Actual values remain empty until the user provides observations
-    public CycleHistory(int cycleNumber, LocalDate predictedStartDate, LocalDate predictedEndDate,
-        int predictedCycleLength, int predictedPeriodLength, Integer confidence) {
+    // Creates a new historical record when a user confirms a period start
+    // The cycle begins as ACTIVE and actual values are filled in as they become known
+    public CycleHistory(int cycleNumber, LocalDate actualStartDate) {
 
         this.cycleNumber = cycleNumber;
-        this.predictedStartDate = predictedStartDate;
-        this.predictedEndDate = predictedEndDate;
-        this.predictedCycleLength = predictedCycleLength;
-        this.predictedPeriodLength = predictedPeriodLength;
-        this.confidence = confidence;
-        this.status = CycleStatus.PREDICTED;
-
+        this.actualStartDate = actualStartDate;
+        this.status = CycleStatus.ACTIVE;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
@@ -94,28 +75,12 @@ public class CycleHistory {
         this.cycleNumber = cycleNumber;
     }
 
-    public LocalDate getPredictedStartDate() {
-        return predictedStartDate;
-    }
-
-    public void setPredictedStartDate(LocalDate predictedStartDate) {
-        this.predictedStartDate = predictedStartDate;
-    }
-
     public LocalDate getActualStartDate() {
         return actualStartDate;
     }
 
     public void setActualStartDate(LocalDate actualStartDate) {
         this.actualStartDate = actualStartDate;
-    }
-
-    public LocalDate getPredictedEndDate() {
-        return predictedEndDate;
-    }
-
-    public void setPredictedEndDate(LocalDate predictedEndDate) {
-        this.predictedEndDate = predictedEndDate;
     }
 
     public LocalDate getActualEndDate() {
@@ -126,28 +91,12 @@ public class CycleHistory {
         this.actualEndDate = actualEndDate;
     }
 
-    public int getPredictedCycleLength() {
-        return predictedCycleLength;
-    }
-
-    public void setPredictedCycleLength(int predictedCycleLength) {
-        this.predictedCycleLength = predictedCycleLength;
-    }
-
     public Integer getActualCycleLength() {
         return actualCycleLength;
     }
 
     public void setActualCycleLength(Integer actualCycleLength) {
         this.actualCycleLength = actualCycleLength;
-    }
-
-    public int getPredictedPeriodLength() {
-        return predictedPeriodLength;
-    }
-
-    public void setPredictedPeriodLength(int predictedPeriodLength) {
-        this.predictedPeriodLength = predictedPeriodLength;
     }
 
     public Integer getActualPeriodLength() {

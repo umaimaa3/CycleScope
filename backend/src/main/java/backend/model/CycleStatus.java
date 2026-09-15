@@ -1,19 +1,13 @@
 package backend.model;
 
 /**
- * Represents the current state of a cycle within CycleScope's lifecycle
+ * Represents the lifecycle state of a confirmed cycle.
  *
- * The status is used to determine how the application should handle and
- * display a cycle as it moves from prediction to user confirmation and
- * eventual completion
+ * ACTIVE means the cycle has started and is currently ongoing.
+ * COMPLETED means the cycle has ended because the next cycle has started.
 */
 
 public enum CycleStatus {
-    PREDICTED,
-    WAITING_FOR_START_CONFIRMATION,
-    ACTIVE,
-    WAITING_FOR_END_CONFIRMATION,
-    COMPLETED,
-    START_CONFIRMATION_EXPIRED,
-    END_CONFIRMATION_EXPIRED
+    ACTIVE, 
+    COMPLETED
 }

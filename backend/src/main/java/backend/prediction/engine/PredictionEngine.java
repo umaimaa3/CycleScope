@@ -6,11 +6,11 @@ import java.time.LocalDate;
 // This class does not access the database or manage application state
 public class PredictionEngine {
 
-    // Converts a day difference into a valid 0-based cycle-day index.
-    // The modulo operation makes the cycle wrap back to day 0
-    // after reaching the end of the cycle.
-    public static int normalizeCycleDay(int diffDays, int cycleLength) {
-        return ((diffDays % cycleLength) + cycleLength) % cycleLength;
+    // Calculates the 0-based cycle-day index from the number of days
+    // since the confirmed cycle start.
+    // Cycle days are not wrapped when a cycle becomes late.
+    public static int calculateCycleDayIndex(int diffDays) {
+        return diffDays;
     }
 
     // Determines the menstrual cycle phase from the 0-based cycle day
