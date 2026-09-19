@@ -69,14 +69,17 @@ public class PredictionService {
         );
     }
 
-    // Calculates the predicted end date based on the predicted
-    // start date and expected period length
+    // Calculates the predicted end date of the next period
     private LocalDate calculatePredictedEndDate(LocalDate predictedStartDate, int predictedPeriodLength) {
         return predictedStartDate.plusDays(predictedPeriodLength - 1);
     }
 
-    private CyclePredictionDTO createPredictionDTO( LocalDate referenceDate, int predictedCycleLength,
-    int predictedPeriodLength, LocalDate predictedStartDate) {
+    private CyclePredictionDTO createPredictionDTO( 
+        LocalDate referenceDate, 
+        int predictedCycleLength,
+        int predictedPeriodLength, 
+        LocalDate predictedStartDate, 
+        LocalDate predictedEndDate) {
 
         LocalDate today = LocalDate.now();
 
@@ -107,7 +110,8 @@ public class PredictionService {
                 phase,
                 predictedCycleLength,
                 predictedPeriodLength,
-                predictedStartDate
+                predictedStartDate,
+                predictedEndDate
         );
     }
 
@@ -129,11 +133,18 @@ public class PredictionService {
         int predictedPeriodLength =
                 calculatePredictedPeriodLength(cycleData);
 
-        // Calculate the predicted start of the next period
+        // Calculate the predicted start date of the next period
         LocalDate predictedStartDate =
                 calculateNextPredictedStartDate(
                         referenceDate,
                         predictedCycleLength
+                );
+        
+        // Calculate the predicted end date of the next period
+        LocalDate predictedEndDate =
+                calculatePredictedEndDate(
+                        predictedStartDate,
+                        predictedPeriodLength
                 );
 
         // Return the dynamically calculated prediction
@@ -141,7 +152,8 @@ public class PredictionService {
                 referenceDate,
                 predictedCycleLength,
                 predictedPeriodLength,
-                predictedStartDate
+                predictedStartDate, 
+                predictedEndDate
         );
     }
 }

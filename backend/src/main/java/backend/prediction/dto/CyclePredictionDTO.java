@@ -17,23 +17,29 @@ public class CyclePredictionDTO {
     // Cycle length used for this prediction
     private int cycleLength;
 
-    // Predicted date when the next period will begin
+    // Period length used for this prediction
     private int periodLength;
-    private LocalDate nextPeriodDate;
+
+    // Predicted date when the next period will begin
+    private LocalDate predictedStartDate;
+
+    // Predicted date when the next period will end
+    private LocalDate predictedEndDate;
 
     public CyclePredictionDTO() {
     }
     
     // Creates a prediction response containing all calculated cycle information
     public CyclePredictionDTO(int cycleDayIndex, int cycleDay, String phase, int cycleLength, 
-        int periodLength, LocalDate nextPeriodDate) {
+        int periodLength, LocalDate predictedStartDate, LocalDate predictedEndDate) {
 
         this.cycleDayIndex = cycleDayIndex;
         this.cycleDay = cycleDay;
         this.phase = phase;
         this.cycleLength = cycleLength;
         this.periodLength = periodLength;
-        this.nextPeriodDate = nextPeriodDate;
+        this.predictedStartDate = predictedStartDate;
+        this.predictedEndDate = predictedEndDate;
     }
 
     public int getCycleDayIndex() { return cycleDayIndex; }
@@ -41,5 +47,6 @@ public class CyclePredictionDTO {
     public String getPhase() { return phase; }
     public int getCycleLength() { return cycleLength; }
     public int getPeriodLength() { return periodLength; }
-    public LocalDate getNextPeriodDate() { return nextPeriodDate; }
+    public LocalDate getPredictedStartDate() { return predictedStartDate; }
+    public LocalDate getPredictedEndDate() { return predictedEndDate; }
 }
