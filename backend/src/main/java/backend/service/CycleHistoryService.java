@@ -106,6 +106,22 @@ public class CycleHistoryService {
         return cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE);
     }
 
+    // Marks the current active cycle as anomalous so it can be excluded 
+    // from future historical prediction statistics 
+    public void markCurrentCycleAsAnomaly() { 
+
+        Optional<CycleHistory> currentCycle = getCurrentCycle(); 
+
+        if (currentCycle.isPresent()) { 
+            
+            CycleHistory cycle = currentCycle.get();
+
+            cycle.setAnomaly(true); 
+            
+            cycleHistoryRepository.save(cycle); 
+        } 
+    }
+
     // Records a new period start by completing the current cycle
     // and creating a new active cycle
     public Optional<CycleHistory> recordPeriodStart(LocalDate actualStartDate) {

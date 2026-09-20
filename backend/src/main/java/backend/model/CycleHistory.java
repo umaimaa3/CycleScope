@@ -38,6 +38,10 @@ public class CycleHistory {
     private Integer actualCycleLength;
     private Integer actualPeriodLength;
 
+    // Indicates whether this cycle should be excluded from historical 
+    // prediction statistics because it entered Ghost mode 
+    private boolean anomaly;
+
     // Stores the difference between a prediction and the actual cycle timing,
     // if prediction evaluation is used
     private Integer predictionErrorDays;
@@ -105,6 +109,14 @@ public class CycleHistory {
 
     public void setActualPeriodLength(Integer actualPeriodLength) {
         this.actualPeriodLength = actualPeriodLength;
+    }
+
+    public boolean isAnomaly() { 
+        return anomaly; 
+    } 
+    
+    public void setAnomaly(boolean anomaly) { 
+        this.anomaly = anomaly; 
     }
 
     public Integer getPredictionErrorDays() {

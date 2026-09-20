@@ -3,6 +3,7 @@ package backend.prediction.service;
 import backend.prediction.dto.CyclePredictionDTO;
 import backend.prediction.engine.PredictionEngine;
 import backend.service.CycleHistoryService;
+import backend.service.HistoricalStatisticsService;
 import backend.service.CycleService;
 import backend.model.CycleData;
 import backend.model.CycleHistory;
@@ -24,10 +25,14 @@ public class PredictionService {
     // Provides access to historical cycle data
     private final CycleHistoryService cycleHistoryService;
 
+    // Provides historical statistics for prediction values
+    private final HistoricalStatisticsService historicalStatisticsService;
+
     // Constructor injection provides the services this prediction workflow depends on
-    public PredictionService(CycleService cycleService, CycleHistoryService cycleHistoryService) {
+    public PredictionService(CycleService cycleService, CycleHistoryService cycleHistoryService, HistoricalStatisticsService historicalStatisticsService) {
         this.cycleService = cycleService;
         this.cycleHistoryService = cycleHistoryService;
+        this.historicalStatisticsService = historicalStatisticsService;
     }
 
     // Determines which confirmed period start date should be used
@@ -49,15 +54,13 @@ public class PredictionService {
     }
 
     // Gets the cycle length used for the prediction
-    // Currently this comes directly from CycleData
-    private int calculatePredictedCycleLength(CycleData cycleData) {
-        return cycleData.getCycleLength();
+    private int calculatePredictedCycleLength() {
+        return historicalStatisticsService.getPredictedCycleLength();
     }
 
     // Gets the period length used for the prediction
-    // Currently this comes directly from CycleData
-    private int calculatePredictedPeriodLength(CycleData cycleData) {
-        return cycleData.getPeriodLength();
+    private int calculatePredictedPeriodLength() {
+        return historicalStatisticsService.getPredictedPeriodLength();
     }
 
     // Calculates the predicted start date of the next period
@@ -128,10 +131,10 @@ public class PredictionService {
 
         // Determine the cycle and period lengths used for prediction
         int predictedCycleLength =
-                calculatePredictedCycleLength(cycleData);
+                calculatePredictedCycleLength();
 
         int predictedPeriodLength =
-                calculatePredictedPeriodLength(cycleData);
+                calculatePredictedPeriodLength();
 
         // Calculate the predicted start date of the next period
         LocalDate predictedStartDate =
