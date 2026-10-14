@@ -55,7 +55,7 @@ function DashboardPage() {
     return <p>No cycle data found. Please enter your cycle first.</p>;
   }
 
-  const { cycleDay, phase, cycleLength, periodLength, nextPeriodDate } = prediction;
+  const { cycleDay, phase, cycleLength, periodLength, predictedStartDate } = prediction;
 
   const currentPhaseInfo = phaseInfo[phase];
 
@@ -121,7 +121,7 @@ function DashboardPage() {
           <p>Last Period Start Date: {formatDate(cycleData.lastPeriod)}</p>
           <p>
             Next Predicted Period:{" "}
-            {formatDate(nextPeriodDate)}
+            {formatDate(predictedStartDate)}
           </p>
 
           <Link to="/setup">
