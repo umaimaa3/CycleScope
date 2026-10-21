@@ -4,7 +4,7 @@ import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.repository.CycleHistoryRepository;
 import org.springframework.stereotype.Service;
-
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.time.LocalDate;
@@ -122,9 +122,32 @@ public class CycleHistoryService {
         } 
     }
 
+    // A period start is valid when a date is provided and it falls after
+    // the latest recorded cycle's start, so every completed cycle has
+    // an actual cycle length of at least one day
+    private boolean isValidPeriodStart(LocalDate actualStartDate) {
+
+        if (actualStartDate == null) {
+            return false;
+        }
+
+        return getLatestCycle()
+                .map(CycleHistory::getActualStartDate)
+                .map(actualStartDate::isAfter)
+                .orElse(true);
+    }
+
     // Records a new period start by completing the current cycle
     // and creating a new active cycle
+    //
+    // Returns an empty Optional without saving anything if the start date is invalid
+    // @Transactional ensures both saves succeed or roll back together
+    @Transactional
     public Optional<CycleHistory> recordPeriodStart(LocalDate actualStartDate) {
+
+        if (!isValidPeriodStart(actualStartDate)) {
+            return Optional.empty();
+        }
 
         Optional<CycleHistory> currentCycle = getCurrentCycle();
 

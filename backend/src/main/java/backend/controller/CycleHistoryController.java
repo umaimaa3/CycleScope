@@ -56,6 +56,8 @@ public class CycleHistoryController {
 
     // POST /api/cycle-history/start
     // Records a new period start and creates a new active cycle
+    // Returns 400 Bad Request if the start date is missing or not after
+    // the latest recorded cycle's start
     @PostMapping("/start")
     public ResponseEntity<CycleHistory> recordPeriodStart(
             @RequestBody RecordPeriodStartRequest request) {
@@ -63,7 +65,7 @@ public class CycleHistoryController {
         return cycleHistoryService
                 .recordPeriodStart(request.actualStartDate())
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElse(ResponseEntity.badRequest().build());
     }
 
     // POST /api/cycle-history/{id}/end

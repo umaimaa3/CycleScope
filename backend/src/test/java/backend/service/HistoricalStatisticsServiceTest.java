@@ -1,0 +1,166 @@
+package backend.service;
+
+import backend.model.CycleData;
+import backend.model.CycleHistory;
+import backend.model.CycleStatus;
+import backend.repository.CycleHistoryRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.when;
+
+// Unit tests for the historical statistics rules, using mocked dependencies
+// so no Spring context or database is required
+@ExtendWith(MockitoExtension.class)
+class HistoricalStatisticsServiceTest {
+
+    // Fallback values deliberately differ from the 28/5 defaults
+    private static final int FALLBACK_CYCLE_LENGTH = 30;
+    private static final int FALLBACK_PERIOD_LENGTH = 6;
+
+    @Mock
+    private CycleHistoryRepository cycleHistoryRepository;
+
+    @Mock
+    private CycleService cycleService;
+
+    @InjectMocks
+    private HistoricalStatisticsService historicalStatisticsService;
+
+    // Builds a completed cycle with the given measurements
+    private CycleHistory completedCycle(int cycleNumber, Integer cycleLength,
+                                        Integer periodLength, boolean anomaly) {
+
+        CycleHistory cycle = new CycleHistory(
+                cycleNumber,
+                LocalDate.of(2026, 1, 1).plusDays(cycleNumber * 28L)
+        );
+
+        cycle.setStatus(CycleStatus.COMPLETED);
+        cycle.setActualCycleLength(cycleLength);
+        cycle.setActualPeriodLength(periodLength);
+        cycle.setAnomaly(anomaly);
+
+        return cycle;
+    }
+
+    // Builds non-anomalous completed cycles numbered 1..n from oldest to newest
+    private List<CycleHistory> completedCycles(int... cycleLengths) {
+
+        List<CycleHistory> cycles = new ArrayList<>();
+
+        for (int i = 0; i < cycleLengths.length; i++) {
+            cycles.add(completedCycle(i + 1, cycleLengths[i], 5, false));
+        }
+
+        return cycles;
+    }
+
+    private void givenCompletedCycles(List<CycleHistory> cycles) {
+        when(cycleHistoryRepository.findAllByStatus(CycleStatus.COMPLETED))
+                .thenReturn(cycles);
+    }
+
+    private void givenFallbackCycleData() {
+        when(cycleService.getCycleData()).thenReturn(
+                new CycleData(FALLBACK_CYCLE_LENGTH, FALLBACK_PERIOD_LENGTH, "2026-01-01")
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void fewerThanThreeEligibleCyclesUsesFallback(int eligibleCount) {
+
+        List<CycleHistory> cycles = new ArrayList<>();
+        for (int i = 1; i <= eligibleCount; i++) {
+            cycles.add(completedCycle(i, 26, 4, false));
+        }
+
+        givenCompletedCycles(cycles);
+        givenFallbackCycleData();
+
+        assertEquals(FALLBACK_CYCLE_LENGTH, historicalStatisticsService.getPredictedCycleLength());
+        assertEquals(FALLBACK_PERIOD_LENGTH, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    @Test
+    void threeEligibleCyclesUseWeightedAverage() {
+
+        // (26*1 + 28*2 + 30*3) / 6 = 172 / 6 = 28.67
+        givenCompletedCycles(completedCycles(26, 28, 30));
+
+        assertEquals(29, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void halfwayAverageRoundsUp() {
+
+        // (28*1 + 28*2 + 31*3) / 6 = 177 / 6 = 29.5
+        givenCompletedCycles(completedCycles(28, 28, 31));
+
+        assertEquals(30, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void onlyFiveMostRecentEligibleCyclesAreUsed() {
+
+        // Using all six would give (40*1 + 28*20) / 21 = 28.57, which rounds to 29
+        givenCompletedCycles(completedCycles(40, 28, 28, 28, 28, 28));
+
+        assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void cyclesAreOrderedByCycleNumberRegardlessOfRepositoryOrder() {
+
+        List<CycleHistory> cycles = completedCycles(40, 28, 28, 28, 28, 28);
+
+        // Cycle numbers 4, 1, 6, 2, 5, 3
+        List<CycleHistory> shuffled = List.of(
+                cycles.get(3), cycles.get(0), cycles.get(5),
+                cycles.get(1), cycles.get(4), cycles.get(2)
+        );
+
+        givenCompletedCycles(shuffled);
+
+        assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void anomalousCyclesAreExcluded() {
+
+        List<CycleHistory> cycles = completedCycles(28, 28, 28);
+        cycles.add(completedCycle(4, 60, 5, true));
+
+        givenCompletedCycles(cycles);
+
+        assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void cycleAndPeriodLengthsAreHandledIndependently() {
+
+        // Three cycle-length measurements but only two period-length measurements
+        List<CycleHistory> cycles = List.of(
+                completedCycle(1, 28, 4, false),
+                completedCycle(2, 28, 4, false),
+                completedCycle(3, 28, null, false)
+        );
+
+        givenCompletedCycles(cycles);
+        givenFallbackCycleData();
+
+        assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
+        assertEquals(FALLBACK_PERIOD_LENGTH, historicalStatisticsService.getPredictedPeriodLength());
+    }
+}

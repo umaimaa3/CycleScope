@@ -17,19 +17,23 @@
 - [ ] Compare implementation against project documents.
 - [ ] Identify discrepancies, obsolete code, and unresolved issues.
 - [ ] Establish a known-good Git checkpoint.
+  - Blocked until the database-dependent `contextLoads` test has been run and the command-line Java environment is configured correctly (see `TESTING.md` Section 2).
 - [ ] Finalize the handoff documents based on the audit.
 
 ## Milestone 1 — Finish Historical Statistics
 
 - [ ] Verify `CycleHistory.anomaly` persistence.
+  - The `anomaly` column exists as `boolean NOT NULL DEFAULT false` (read-only schema check). Saving `anomaly = true` has not been exercised.
 - [ ] Test repository retrieval of completed cycles.
-- [ ] Test exclusion of anomalous cycles.
-- [ ] Test weighted cycle-length averages.
+- [x] Test exclusion of anomalous cycles.
+  - Tested for cycle length only.
+- [x] Test weighted cycle-length averages.
 - [ ] Test weighted period-length averages.
-- [ ] Test fallback with zero, one, and two eligible measurements.
-- [ ] Test three eligible measurements.
-- [ ] Test selection of the five most recent eligible measurements.
+- [x] Test fallback with zero, one, and two eligible measurements.
+- [x] Test three eligible measurements.
+- [x] Test selection of the five most recent eligible measurements.
 - [ ] Test independent handling of missing cycle and period lengths.
+  - Missing period lengths are tested; missing cycle lengths are not.
 - [ ] Verify integration with `PredictionService`.
 
 ## Milestone 2 — Complete Prediction State
@@ -67,10 +71,12 @@
 ## Milestone 5 — Cycle Feature Hardening
 
 - [ ] Test lifecycle transitions.
+  - Cycle-start transitions (completing the `ACTIVE` cycle and creating the next one) are covered by service-level unit tests with a mocked repository. Not yet verified against the database.
 - [ ] Test early and late actual starts.
 - [ ] Test period-end handling.
 - [ ] Test historical statistics and anomaly behavior.
 - [ ] Validate request data and date handling.
+  - Period-start validation is implemented: missing dates, and dates on or before the latest recorded start, are rejected. The rejection is covered by service-level unit tests. The endpoint's HTTP 400 response is not yet tested. Period-end validation and future-dated starts are not yet handled.
 - [ ] Verify database persistence across restarts.
 - [ ] Remove obsolete code only after confirming it is unused.
 - [ ] Review the complete cycle feature for regressions.

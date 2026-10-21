@@ -18,10 +18,13 @@ Do not modify tests simply to make incorrect behavior appear correct.
 
 Before substantial implementation:
 
-- [ ] Identify the backend test framework and run command.
+- [x] Identify the backend test framework and run command.
+  - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
 - [ ] Identify the frontend test framework and run command.
 - [ ] Run existing tests.
+  - The database-dependent `BackendApplicationTests.contextLoads` test has not been run. It requires a running PostgreSQL database and `DB_PASSWORD`.
 - [ ] Run relevant builds.
+  - The command-line Java environment is not yet configured correctly: `java` on `PATH` is Java 8 and `JAVA_HOME` is not set. Backend tests have so far been run only by setting `JAVA_HOME` for a single command to the JDK bundled with the VS Code Java extension.
 - [ ] Record pre-existing failures separately from new failures.
 - [ ] Identify which behaviors currently lack automated coverage.
 
@@ -31,12 +34,15 @@ Use the commands and dependencies actually present in the repository.
 
 ### Starting a cycle
 
-- [ ] Recording the first actual start creates cycle 1 with `ACTIVE` status.
-- [ ] A second actual start completes the previous cycle.
-- [ ] The previous cycle's actual length is calculated correctly.
-- [ ] The new cycle receives the next cycle number.
-- [ ] The new cycle is `ACTIVE`.
-- [ ] Invalid or missing dates are handled appropriately.
+- [x] Recording the first actual start creates cycle 1 with `ACTIVE` status.
+- [x] A second actual start completes the previous cycle.
+- [x] The previous cycle's actual length is calculated correctly.
+- [x] The new cycle receives the next cycle number.
+- [x] The new cycle is `ACTIVE`.
+- [x] Invalid or missing dates are handled appropriately.
+  - A missing start date, or a start date on or before the latest recorded cycle's start, is rejected before anything is saved. The endpoint returns HTTP 400 Bad Request.
+
+Covered by `CycleHistoryServiceTest` using a mocked repository. Not yet verified: the `@Transactional` rollback (requires a database) and the controller's HTTP 400 response.
 
 ### Ending a period
 
@@ -56,23 +62,29 @@ Use the commands and dependencies actually present in the repository.
 
 ### Cycle-length prediction
 
-- [ ] Zero eligible measurements uses the configured fallback.
-- [ ] One eligible measurement uses the fallback.
-- [ ] Two eligible measurements use the fallback.
-- [ ] Three eligible measurements use a weighted average.
-- [ ] The five most recent eligible measurements are selected.
-- [ ] Older cycles receive lower weights.
-- [ ] Newer cycles receive higher weights.
-- [ ] Anomalous cycles are excluded.
+- [x] Zero eligible measurements uses the configured fallback.
+- [x] One eligible measurement uses the fallback.
+- [x] Two eligible measurements use the fallback.
+- [x] Three eligible measurements use a weighted average.
+- [x] The five most recent eligible measurements are selected.
+- [x] Older cycles receive lower weights.
+- [x] Newer cycles receive higher weights.
+- [x] Anomalous cycles are excluded.
 - [ ] Records without an actual cycle length are excluded from this calculation.
+  - Not yet tested; only missing period lengths are covered.
 
 ### Period-length prediction
 
-- [ ] The same minimum-history rule applies independently.
+- [x] The same minimum-history rule applies independently.
 - [ ] Period lengths are weighted correctly.
-- [ ] Missing period lengths do not invalidate otherwise usable cycle-length data.
+  - Not yet tested; weighted averages are only tested for cycle length.
+- [x] Missing period lengths do not invalidate otherwise usable cycle-length data.
 - [ ] Anomalous cycles are excluded.
+  - Not yet tested for period length; anomaly exclusion is only tested for cycle length.
 - [ ] Rounding is consistent and tested.
+  - Half-day rounding (29.5 rounds to 30) is tested for cycle length only.
+
+Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repository query that retrieves completed cycles is not covered.
 
 ## 5. Prediction States and Ghost Mode
 
@@ -168,3 +180,15 @@ For each milestone, record:
 - Commit identifier:
 
 Do not mark a test as passed if it was not run.
+
+### Record: Milestone 1 (in progress) and cycle-start validation
+
+- Milestone: Milestone 1 — Finish Historical Statistics (in progress); cycle-start date validation from Milestone 5, completed early.
+- Expected behavior: Historical statistics follow the rules in Section 4. A period start is rejected when its date is missing or on or before the latest recorded cycle's start. A rejected start saves nothing. Completing the previous cycle and creating the next `ACTIVE` cycle happen in one transaction.
+- Tests added or updated: `HistoricalStatisticsServiceTest` (7 cases, 9 runs); `CycleHistoryServiceTest` (5 cases).
+- Automated tests run: `./mvnw test -Dtest='CycleHistoryServiceTest,HistoricalStatisticsServiceTest'` — 14 run, 0 failures, 0 errors, 0 skipped.
+- Build result: Backend compiled as part of the test run. Frontend `npm run build` passed. `npm run lint` reports 6 errors that predate these changes.
+- Manual checks performed: Read-only inspection of the `cycle_history` schema. All entity fields have matching columns, and `anomaly` is `boolean NOT NULL DEFAULT false`.
+- Known failures: None in the tests that were run. `BackendApplicationTests.contextLoads` has not been run.
+- Remaining limitations: Tests use mocked repositories, so the repository queries, the `@Transactional` rollback and the controller's HTTP 400 response are not verified. The command-line Java environment is not configured correctly (Java 8 on `PATH`, `JAVA_HOME` unset).
+- Commit identifier: Not yet committed.
