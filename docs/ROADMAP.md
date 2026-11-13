@@ -15,10 +15,10 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Inspect repository structure and dependencies.
 - [x] Inspect existing backend and frontend functionality.
   - Completed during demo planning on 2026-11-10. Findings are recorded in `ARCHITECTURE.md` Section 1.
-- [ ] Inspect existing tests and test commands.
-  - Backend test framework and command are identified (`TESTING.md` Section 2). No frontend test framework exists.
-- [ ] Verify database schema and configuration.
-  - Only the `cycle_history` table has been checked (read-only).
+- [x] Inspect existing tests and test commands.
+  - Backend test framework and command are identified (`TESTING.md` Section 2). No frontend test framework exists; choosing one is deferred to Milestone 3.
+- [x] Verify database schema and configuration.
+  - Read-only checks of all four development tables (`cycle_history` on 2026-10-21; `symptom_log`, `calendar_event`, and `cycle_data` on 2026-11-13). No Flyway history table exists. All existing string dates are valid and convertible: `symptom_log.log_date` (3 rows) and `calendar_event.event_date` (1 row) use the `toDateString()` format, and `cycle_data.last_period` (1 row) uses `YYYY-MM-DD`.
 - [x] Compare implementation against project documents.
 - [x] Identify discrepancies, obsolete code, and unresolved issues.
   - Recorded in `ARCHITECTURE.md` Section 1.
@@ -26,9 +26,10 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - Committed in `22f219a`. Required for builds on case-sensitive file systems such as Linux deployment hosts.
 - [x] Configure the command-line Java environment.
   - Temurin JDK 21 installed and set as `JAVA_HOME` (see `TESTING.md` Section 2).
-- [ ] Establish a known-good Git checkpoint.
-  - No longer blocked: all backend tests, including `contextLoads`, pass on JDK 21. Remaining: re-run the frontend build and record the pre-existing lint errors.
-- [ ] Finalize the handoff documents based on the audit.
+- [x] Establish a known-good Git checkpoint.
+  - Commit `c91c368`: all 15 backend tests pass, including `contextLoads`, and the frontend builds. The 6 pre-existing lint errors are recorded in `TESTING.md` Section 2.
+- [x] Finalize the handoff documents based on the audit.
+  - Documentation rewritten for the public demo direction and reviewed (commit `55141d5`).
 
 ## Milestone 1 — Correctness Foundations
 
@@ -49,8 +50,10 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 
 ### Foundations
 - [ ] Inject a `Clock` for the current date and pass "today" into `PredictionEngine` calculations.
-- [ ] Store `SymptomLog` and `CalendarEvent` dates as `LocalDate` instead of display strings, with a migration for existing rows.
-- [ ] Introduce versioned database migrations for schema changes.
+- [ ] Create a separate `cyclescope_test` database and point automated tests at it.
+- [ ] Introduce Flyway migrations, baselining the existing development schema.
+  - Back up the development database before the first migration modifies it (`ARCHITECTURE.md` Section 6).
+- [ ] Store `SymptomLog`, `CalendarEvent`, and `CycleData.lastPeriod` dates as `LocalDate` instead of strings, with a migration that converts existing rows.
 - [ ] Add consistent request validation and error responses (400/404 instead of 500).
 - [ ] Validate request data and date handling.
   - Period-start validation is implemented: missing dates, and dates on or before the latest recorded start, are rejected. The rejection is covered by service-level unit tests. The endpoint's HTTP 400 response is not yet tested. Period-end validation and future-dated starts are not yet handled.

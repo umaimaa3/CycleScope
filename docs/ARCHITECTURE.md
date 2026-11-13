@@ -21,7 +21,7 @@ Verified by inspecting the code on 2026-11-10. These describe the current state,
 - The Calendar page calculates phases in the frontend (`src/utils/phaseUtils.js`) from `CycleData.lastPeriod`, wrapping the cycle day with a modulo. It ignores `CycleHistory` and fabricates a new cycle when a cycle is late.
 - The Dashboard displays `CycleData.lastPeriod` as the last period start, while the prediction uses the active `CycleHistory` start when one exists.
 - `PhaseTimeline` repeats the ovulation-day calculation without the backend's minimum of day 10.
-- `SymptomLog.logDate` and `CalendarEvent.eventDate` are strings in JavaScript `toDateString()` format rather than dates.
+- `SymptomLog.logDate` and `CalendarEvent.eventDate` are strings in JavaScript `toDateString()` format rather than dates. `CycleData.lastPeriod` is also a string, in `YYYY-MM-DD` format.
 - There is no frontend for recording period starts or ends. `CycleHistoryController` is the only controller without `@CrossOrigin`.
 - `PredictionService` reads the date with `LocalDate.now()`; there is no injectable clock.
 - Prediction states (`NORMAL`, `EXTENDED`, `GHOST`) and projections are not implemented. `CycleHistoryService.markCurrentCycleAsAnomaly()` exists but is unused.
@@ -144,7 +144,15 @@ Before modifying entities or schema:
 
 Never assume that editing a Java entity automatically updates every existing database. Never truncate or delete user data to work around a schema issue.
 
-The agreed direction is to introduce versioned database migrations (Flyway is proposed) for schema changes and template seed data, replacing reliance on `ddl-auto=update`. Deleting expired demo sessions through the documented session lifecycle is expected behavior and is not a destructive operation in this sense; any other bulk deletion still requires approval.
+Deleting expired demo sessions through the documented session lifecycle is expected behavior and is not a destructive operation in this sense; any other bulk deletion still requires approval.
+
+### Migrations and databases (decided, not implemented)
+
+- Use Flyway versioned migrations for schema changes and template seed data, replacing reliance on `ddl-auto=update`.
+- The existing development database was created by `ddl-auto=update`, so Flyway must baseline its current schema rather than recreate it.
+- Back up the development database before the first migration modifies it.
+- Automated tests use a separate local `cyclescope_test` database, so test runs never change the development database.
+- Existing development data is test data. Valid values are converted by migrations. Recreating the development database may be proposed if a clean migration proves difficult, but nothing is deleted or reset without explicit approval.
 
 ## 7. Frontend Responsibilities
 

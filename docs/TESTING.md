@@ -20,12 +20,14 @@ Before substantial implementation:
 
 - [x] Identify the backend test framework and run command.
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
-- [ ] Identify the frontend test framework and run command.
+- [x] Identify the frontend test framework and run command.
+  - No frontend test framework is installed. `npm run build` and `npm run lint` are the available frontend checks. Choosing a framework is deferred to Milestone 3, the first frontend milestone.
 - [x] Run existing tests.
-  - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`. `contextLoads` requires a running PostgreSQL database and `DB_PASSWORD`, and it starts against the development database, where `ddl-auto=update` can alter the schema. No schema changes were made on this run.
-- [ ] Run relevant builds.
-  - The command-line Java environment is configured: Temurin JDK 21 is installed, `JAVA_HOME` points to it, and it precedes Java 8 on `PATH`. The backend compiles as part of the test run. The frontend build has not been re-run since the 2026-10-21 record below.
-- [ ] Record pre-existing failures separately from new failures.
+  - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`. `contextLoads` requires a running PostgreSQL database and `DB_PASSWORD`, and it starts against the development database, where `ddl-auto=update` can alter the schema. No schema changes were made on this run. Tests move to a separate `cyclescope_test` database in Milestone 1.
+- [x] Run relevant builds.
+  - The command-line Java environment is configured: Temurin JDK 21 is installed, `JAVA_HOME` points to it, and it precedes Java 8 on `PATH`. The backend compiles as part of the test run. On 2026-11-13, `npm run build` passed.
+- [x] Record pre-existing failures separately from new failures.
+  - Baseline at commit `c91c368`: no backend test failures. `npm run lint` reports 6 pre-existing errors: five `no-unused-vars` (`ovulation` in `PhaseTimeline.jsx`; `deckState` and `newShown` in `NutritionPlate.jsx`; `dateKey` in `CalendarPage.jsx`; `handleAddSymptom` in `DashboardPage.jsx`) and one `react-hooks/set-state-in-effect` in `NutritionPlate.jsx`. None block the build. Treat any other lint error as new.
 - [ ] Identify which behaviors currently lack automated coverage.
 
 Use the commands and dependencies actually present in the repository.
