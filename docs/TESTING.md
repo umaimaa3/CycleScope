@@ -21,10 +21,10 @@ Before substantial implementation:
 - [x] Identify the backend test framework and run command.
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
 - [ ] Identify the frontend test framework and run command.
-- [ ] Run existing tests.
-  - The database-dependent `BackendApplicationTests.contextLoads` test has not been run. It requires a running PostgreSQL database and `DB_PASSWORD`.
+- [x] Run existing tests.
+  - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`. `contextLoads` requires a running PostgreSQL database and `DB_PASSWORD`, and it starts against the development database, where `ddl-auto=update` can alter the schema. No schema changes were made on this run.
 - [ ] Run relevant builds.
-  - The command-line Java environment is not yet configured correctly: `java` on `PATH` is Java 8 and `JAVA_HOME` is not set. Backend tests have so far been run only by setting `JAVA_HOME` for a single command to the JDK bundled with the VS Code Java extension.
+  - The command-line Java environment is configured: Temurin JDK 21 is installed, `JAVA_HOME` points to it, and it precedes Java 8 on `PATH`. The backend compiles as part of the test run. The frontend build has not been re-run since the 2026-10-21 record below.
 - [ ] Record pre-existing failures separately from new failures.
 - [ ] Identify which behaviors currently lack automated coverage.
 

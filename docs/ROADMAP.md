@@ -22,12 +22,12 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Compare implementation against project documents.
 - [x] Identify discrepancies, obsolete code, and unresolved issues.
   - Recorded in `ARCHITECTURE.md` Section 1.
-- [ ] Commit the `NavBar` import case fix in `src/App.jsx`.
-  - Present as an uncommitted change. Required for builds on case-sensitive file systems such as Linux deployment hosts.
-- [ ] Configure the command-line Java environment.
-  - `java` on `PATH` is Java 8 and `JAVA_HOME` is not set (see `TESTING.md` Section 2).
+- [x] Commit the `NavBar` import case fix in `src/App.jsx`.
+  - Committed in `22f219a`. Required for builds on case-sensitive file systems such as Linux deployment hosts.
+- [x] Configure the command-line Java environment.
+  - Temurin JDK 21 installed and set as `JAVA_HOME` (see `TESTING.md` Section 2).
 - [ ] Establish a known-good Git checkpoint.
-  - Blocked until the database-dependent `contextLoads` test has been run and the command-line Java environment is configured correctly (see `TESTING.md` Section 2).
+  - No longer blocked: all backend tests, including `contextLoads`, pass on JDK 21. Remaining: re-run the frontend build and record the pre-existing lint errors.
 - [ ] Finalize the handoff documents based on the audit.
 
 ## Milestone 1 — Correctness Foundations
