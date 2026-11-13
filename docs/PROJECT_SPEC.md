@@ -8,6 +8,17 @@ The goal is to help users understand their recorded cycle patterns, explore rele
 
 The product should prioritize transparency, user control, maintainable architecture, and useful functionality over unnecessary complexity.
 
+### Product direction: public portfolio demo
+
+CycleScope is being developed as an **interactive public portfolio demo**, not as a production application for real users. In this document, "user" means a demo visitor exploring a fictional person's data.
+
+- Visitors use the demo without accounts, registration, or login.
+- The demo starts from entirely fictional data.
+- Visitors can experiment freely; their changes are temporary, isolated from other visitors, and resettable.
+- The demo is demo-first: there is no separate personal or single-user mode.
+
+See Section 3 for the demo requirements and `ARCHITECTURE.md` Section 4 for the intended mechanism.
+
 ## 2. Technology Stack
 
 - Frontend: React, Vite, JavaScript, React Router
@@ -17,7 +28,28 @@ The product should prioritize transparency, user control, maintainable architect
 
 Verify the exact current dependencies, versions, project structure, and configuration in the repository.
 
-## 3. Feature A — Cycle Tracking and Prediction
+## 3. Public Demo Requirements
+
+### Confirmed decisions
+
+- **No authentication.** No user accounts, registration, login, or production multi-user infrastructure.
+- **Fictional starting data.** A fixed fictional starting dataset is stored in PostgreSQL as read-only template data. Visitors never modify it.
+- **Isolated, temporary visitor changes.** Each visitor works in their own demo session. Changes in one session are never visible to another session and never alter the template data.
+- **Session storage.** The frontend keeps the demo session identifier in `sessionStorage`, so each browser tab has its own session and closing the tab abandons it. Abandoned sessions are deleted by the backend after a period of inactivity.
+- **Reset.** Visitors can reset their session to the original fictional starting state.
+- **Coherent over time.** Date-dependent information (cycle dates, cycle day, phase, predictions, and daily planning) stays consistent with the current date. Starting data is defined relative to the date a session is created, not as fixed calendar dates, so it never needs to be manually updated.
+- **Default scenario.** The main demo uses a fictional person with a relatively regular cycle so visitors can easily explore the main features.
+- **Edge-case scenarios.** Separate fictional scenarios for Extended and Ghost cycles are used for automated tests and for screenshots in portfolio and project documentation. They are not part of the main demo experience for now.
+- **Features to showcase:** cycle tracking, the calendar, predictions, period logging, symptom logging, daily energy logging, and the task planner, where visitors can change energy levels and tasks and regenerate their schedule.
+- **Backend calculations.** Visitor changes are processed by the existing Spring Boot backend and Java calculation logic. Calculations are not moved into the browser.
+
+### Responsible demo behavior
+
+- Show visitors that all data is fictional and that the demo is not medical advice.
+- Ask visitors not to enter real health information. Because free-text fields cannot prevent it, delete session data when sessions expire and avoid logging request contents.
+- Limit how much data a single session can create.
+
+## 4. Feature A — Cycle Tracking and Prediction
 
 ### Goals
 
@@ -54,6 +86,8 @@ The `CycleData` configuration provides fallback values when there is insufficien
 
 ### Prediction states and Ghost projections
 
+Extended Cycle and Ghost Cycle handling remain core prediction features of the underlying application, even though the main demo uses a regular-cycle scenario. Without them, a late cycle shows a predicted date in the past and an indefinitely continuing phase, and future-dated features such as the calendar and task planner have no reliable projected cycle day.
+
 The intended states are `NORMAL`, `EXTENDED`, and `GHOST`.
 
 - `NORMAL`: the expected period start date has not passed.
@@ -68,19 +102,30 @@ The proposed virtual pivot is:
 
 `actual cycle start date + predicted cycle length`
 
-Keep the actual elapsed cycle day separate from the projected Ghost cycle day. Projected phases should be available for future features.
+Keep the actual elapsed cycle day separate from the projected Ghost cycle day. Projected phases should be available for future features, including the calendar and the task planner.
 
 When a new actual period start is recorded, recalculate predictions from that confirmed event and disregard the previous Ghost timeline.
 
 Exact boundary semantics and the final API representation must be verified and tested before implementation.
 
-## 4. Feature B — Nutrition Insights
+### Anomaly marking (decided)
+
+A cycle is marked anomalous **when it is completed**, not when Ghost mode is entered. When a new actual period start completes the active cycle, the completed cycle is flagged as anomalous if its actual cycle length reached the Ghost threshold.
+
+- The prediction state of the active cycle is derived on every request and is not stored.
+- Prediction requests must not write to the database.
+- This gives the same historical statistics as marking on Ghost entry, because only completed cycles are used for statistics.
+- The exact threshold comparison must use the same boundary rule as the `GHOST` state.
+
+## 5. Feature B — Nutrition Insights
 
 ### Current functionality
 
 Nutrition insights are currently hardcoded by cycle phase. Nutrient recommendations are also hardcoded.
 
 Inspect the existing frontend, backend, data structures, and user flows before replacing anything.
+
+The demo uses the existing hardcoded nutrition content. AI-generated nutrition insights are deferred and not scheduled in the current roadmap.
 
 ### Intended direction
 
@@ -110,11 +155,20 @@ The AI should use curated information as grounding context rather than inventing
 
 The choice of provider, prompt design, data model, caching, and generation frequency remains open until the existing implementation is inspected.
 
-## 5. Feature C — Task Scheduler
+## 6. Feature C — Task Planner
+
+The task planner is on the roadmap but is **not implemented**. Its detailed data model, scheduling algorithm, and UI are not finalized. The Calendar page's existing "Add a task" input creates a `CalendarEvent` (a date and text), not a planner task.
 
 ### Goal
 
-Help users plan tasks across a week or month using practical constraints and personal context.
+Help users plan tasks across a week or month using practical constraints, their logged energy levels, and patterns found in their own logged history.
+
+### Confirmed decisions
+
+- **`CalendarEvent` and `Task` are separate concepts for now.** A `CalendarEvent` is a dated note or commitment; a `Task` is a schedulable item for the planner. Whether they should later be merged, or whether events should reduce a day's available capacity, is undecided.
+- **Daily energy tracking.** Energy is recorded as one rating per day. The rating scale is not finalized; 1–5 has been proposed.
+- **Visitor control.** Visitors can change energy levels and tasks and regenerate the schedule.
+- **Explainable patterns, not ML.** Patterns are found with transparent rule- or statistics-based calculations over the user's own logged energy and symptoms, not machine learning.
 
 ### Potential inputs
 
@@ -124,8 +178,8 @@ Help users plan tasks across a week or month using practical constraints and per
 - Priority.
 - Deadline.
 - Available time.
-- User-reported energy or capacity.
-- Cycle phase and prediction uncertainty.
+- User-reported daily energy.
+- Cycle phase, projected cycle day, and prediction uncertainty.
 - User-reported symptoms and relevant historical patterns.
 - Existing commitments.
 
@@ -139,12 +193,21 @@ Only collect and use inputs that are justified by the feature requirements.
 - Handle conflicting requirements.
 - Let users review and adjust suggestions.
 - Avoid presenting cycle phase as a guaranteed measure of an individual's energy or ability.
+- Describe patterns as what this person's logged history shows, not as general facts about cycles.
 
 ### Algorithm
 
 The implementation is undecided. Begin by defining requirements and constraints. A rule-based or scoring-based approach may be sufficient. Consider optimization or constraint-satisfaction techniques only if the requirements justify them.
 
-## 6. Feature D — Symptoms and Analytics
+The current proposal, for review when the milestone begins:
+
+1. Estimate expected energy for each upcoming day from the average logged energy and symptom intensity for the same cycle phase or cycle-day range in past cycles, requiring a minimum number of observations.
+2. Use a visitor's logged energy for a day in place of the estimate.
+3. Place tasks by deadline and priority, assigning higher-effort tasks to higher-energy days within each day's available time.
+4. Explain each placement and report tasks that cannot be scheduled.
+5. Treat generated schedules as derived data that is recalculated rather than persisted.
+
+## 7. Feature D — Symptoms and Analytics
 
 Symptoms and analytics support the main features rather than replacing them.
 
@@ -158,31 +221,39 @@ Potential capabilities include:
 
 Inspect existing symptom tracking before designing new tables or endpoints.
 
-## 7. Privacy and Responsible Behavior
+## 8. Privacy and Responsible Behavior
 
 - Collect only information needed for the features.
-- Protect sensitive cycle and symptom information.
+- Protect sensitive cycle and symptom information, even though demo data is intended to be fictional.
 - Keep provider API keys on the backend, never in frontend code.
 - Avoid sending identifiable or unnecessary personal data to external AI services.
 - Clearly distinguish recorded facts from generated suggestions and predictions.
 - Give users control over their tasks and recorded data.
 
-## 8. Out of Scope for the Current Plan
+## 9. Out of Scope for the Current Plan
 
-ML-based cycle prediction and model training are not planned at this stage.
+- ML-based cycle prediction and model training.
+- User accounts, registration, login, and authentication.
+- Production multi-user infrastructure and use by real users with real health data.
+- AI-generated nutrition insights (deferred; see Section 5).
 
-Prioritize completing, testing, and deploying the existing full-stack application and its three main features before considering additional major capabilities.
+Prioritize completing, testing, and deploying the public demo and its cycle-tracking, symptom, and task-planning features before considering additional major capabilities.
 
-## 9. Open Decisions
+## 10. Open Decisions
 
 Maintain an explicit list of unresolved questions, including:
 
 - Final prediction-state API shape.
 - Exact Ghost threshold boundaries.
-- Nutrition AI provider and generation strategy.
-- Nutrition knowledge schema.
-- Final task scheduling algorithm.
+- Whether visitor-logged period starts that produce implausibly short cycles should be rejected, flagged, or allowed.
+- Task data model, scheduling algorithm, and planner UI.
+- Energy rating scale.
 - Which symptom data should influence scheduling.
-- Production hosting and deployment configuration.
+- Whether `CalendarEvent` and `Task` should eventually be merged, or whether events should reduce available time.
+- Whether visitors can edit the fallback cycle configuration (the current `/setup` page) in the demo.
+- Demo session inactivity timeout and per-session data limits.
+- Production hosting and deployment configuration, including whether the frontend and backend are served from the same origin.
+- Nutrition AI provider and generation strategy (deferred).
+- Nutrition knowledge schema (deferred).
 
 Do not silently convert open questions into permanent architecture decisions.

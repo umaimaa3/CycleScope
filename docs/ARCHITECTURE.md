@@ -9,6 +9,26 @@
 
 Claude must inspect the actual repository to verify the current package structure, controllers, services, entities, repositories, routes, API contracts, and configuration.
 
+### Current data flow
+
+React pages call the backend through `fetch` wrappers in `src/services/`. Controllers delegate to services, services use Spring Data JPA repositories, and Hibernate maps entities to PostgreSQL. Predictions are calculated on each request by `PredictionService` and `PredictionEngine` and are not stored.
+
+### Known gaps in the current implementation
+
+Verified by inspecting the code on 2026-11-10. These describe the current state, not the target design. Remove an item once it is resolved.
+
+- All tables are global. `CycleData` is read as the first row, and the active cycle is read with a single-result `findByStatus(ACTIVE)` query. There is no per-session data scope.
+- The Calendar page calculates phases in the frontend (`src/utils/phaseUtils.js`) from `CycleData.lastPeriod`, wrapping the cycle day with a modulo. It ignores `CycleHistory` and fabricates a new cycle when a cycle is late.
+- The Dashboard displays `CycleData.lastPeriod` as the last period start, while the prediction uses the active `CycleHistory` start when one exists.
+- `PhaseTimeline` repeats the ovulation-day calculation without the backend's minimum of day 10.
+- `SymptomLog.logDate` and `CalendarEvent.eventDate` are strings in JavaScript `toDateString()` format rather than dates.
+- There is no frontend for recording period starts or ends. `CycleHistoryController` is the only controller without `@CrossOrigin`.
+- `PredictionService` reads the date with `LocalDate.now()`; there is no injectable clock.
+- Prediction states (`NORMAL`, `EXTENDED`, `GHOST`) and projections are not implemented. `CycleHistoryService.markCurrentCycleAsAnomaly()` exists but is unused.
+- There is no task, energy, or planner code.
+- API URLs and CORS origins are hardcoded to `localhost`. The schema is managed by `spring.jpa.hibernate.ddl-auto=update`, with no migrations.
+- Request bodies are not validated, and a missing calendar event raises a `RuntimeException` that produces HTTP 500.
+
 ## 2. Intended Backend Structure
 
 The intended dependency direction is:
@@ -40,8 +60,9 @@ Responsibilities:
 Responsibilities:
 - Perform deterministic calculations.
 - Calculate cycle-day indices, phases, and dates from supplied inputs.
+- Determine prediction state, the virtual pivot, and projections once implemented.
 
-It should remain independent of database access and application state.
+It should remain independent of database access and application state. It should receive the current date as an input rather than reading the system clock.
 
 ### HistoricalStatisticsService
 
@@ -70,9 +91,48 @@ Do not place all prediction, persistence, statistics, and projection logic into 
 
 Future projections are derived data. They must not be persisted as confirmed cycle records.
 
-A prediction DTO may expose both actual information and hypothetical projections, but it must distinguish them clearly.
+A prediction DTO may expose both actual information and hypothetical projections, but it must distinguish them clearly. Extend existing DTOs additively where practical so current consumers keep working.
 
-## 4. Database and Entity Changes
+Prediction state is derived on each request and is never stored. Anomaly flags are written only when a cycle is completed (see `PROJECT_SPEC.md` Section 4), so prediction requests remain read-only.
+
+## 4. Demo Sessions and Data Isolation
+
+**Status: agreed direction, not implemented.** Exact class, table, and column names are decided during implementation.
+
+### Workspace scoping
+
+- Every record a visitor can create or change belongs to a **workspace**. Each demo session owns exactly one workspace.
+- Visitor data is stored in the existing PostgreSQL tables with a workspace identifier column, rather than in per-session schemas, in-memory stores, or the browser.
+- Every repository query that reads or writes visitor data must be scoped to the current workspace, including lookups and deletions by ID, so one session can never read or change another session's records.
+- Database constraints enforce per-workspace rules where practical, such as at most one `ACTIVE` cycle per workspace.
+
+### Demo session lifecycle
+
+1. The frontend asks the backend to create a demo session and stores the returned identifier in `sessionStorage`.
+2. The frontend sends the identifier with every API request in a request header. The backend validates it and resolves the workspace before controllers run, so controllers stay thin.
+3. Creating a session copies a scenario template into a new workspace.
+4. Resetting a session discards its workspace data and copies the template again.
+5. A scheduled backend job deletes sessions that have been inactive longer than the configured timeout.
+
+The session identifier is a random, unguessable value. It isolates visitors' fictional data; it is not authentication.
+
+### Scenario templates
+
+- Fictional starting data is stored in PostgreSQL as read-only template data, loaded by a database migration rather than edited by hand.
+- Template dates are stored as **day offsets** relative to the session creation date (for example, a cycle starting 66 days before the session starts). Offsets are converted to real dates when a session is created.
+- Each scenario has a key. The default demo scenario is a regular cycle. Additional scenarios for Extended and Ghost cycles (and possibly limited history) are used for automated tests and documentation screenshots, not in the main demo UI.
+- Visitors never read or write template rows directly.
+
+## 5. Date Handling
+
+**Status: agreed direction, not implemented.**
+
+- The backend gets "today" from an injected `java.time.Clock` rather than calling `LocalDate.now()` directly. This makes date boundaries and scenarios testable with a fixed clock.
+- "Today" should match the visitor's local date. The proposed approach is for the frontend to send the visitor's IANA time zone and for the backend to calculate the date in that zone. Only the time zone comes from the browser; date calculations stay in the backend.
+- Dates that are stored or compared use `LocalDate`, not display strings.
+- The Calendar page should get per-day cycle information (phase, confirmed or projected period days, and prediction state) from a backend endpoint instead of calculating it in the frontend.
+
+## 6. Database and Entity Changes
 
 Before modifying entities or schema:
 
@@ -84,7 +144,9 @@ Before modifying entities or schema:
 
 Never assume that editing a Java entity automatically updates every existing database. Never truncate or delete user data to work around a schema issue.
 
-## 5. Frontend Responsibilities
+The agreed direction is to introduce versioned database migrations (Flyway is proposed) for schema changes and template seed data, replacing reliance on `ddl-auto=update`. Deleting expired demo sessions through the documented session lifecycle is expected behavior and is not a destructive operation in this sense; any other bulk deletion still requires approval.
+
+## 7. Frontend Responsibilities
 
 The frontend should:
 - Collect user input.
@@ -92,30 +154,38 @@ The frontend should:
 - Display confirmed history and predictions distinctly.
 - Render nutrition insights and schedules.
 - Handle loading, empty, and error states.
+- Create, store, send, and reset the demo session identifier.
+- Indicate that all demo data is fictional and not medical advice.
 
-The frontend should not independently recalculate cycle day, phase, Ghost thresholds, or historical averages when those are backend responsibilities.
+The frontend should not independently recalculate cycle day, phase, Ghost thresholds, historical averages, energy patterns, or schedules when those are backend responsibilities.
 
 Inspect existing components and API calls before changing the frontend.
 
-## 6. Nutrition Architecture Direction
+## 8. Nutrition Architecture Direction
 
 The potential future flow is:
 
 `User inputs + cycle context → Context builder → Curated nutrition data → AI generation → Output validation → UI`
 
-This is a proposed direction, not an implemented architecture.
+This is a proposed direction, not an implemented architecture. It is deferred and not scheduled in the current roadmap.
 
 Keep provider-specific calls behind a backend boundary so that the provider can be changed without rewriting the frontend or core cycle logic.
 
-## 7. Scheduler Architecture Direction
+## 9. Scheduler Architecture Direction
 
 The potential future flow is:
 
-`Tasks + availability + user preferences + optional cycle/symptom context → Scheduling logic → Proposed schedule → UI`
+`Tasks + availability + daily energy + optional cycle/symptom patterns → Scheduling logic → Proposed schedule → UI`
 
-Keep the scheduling algorithm replaceable. Avoid tying the task data model to a specific algorithm before requirements are established.
+This is a proposed direction, not an implemented architecture.
 
-## 8. API Contracts
+- Keep the scheduling algorithm replaceable. Avoid tying the task data model to a specific algorithm before requirements are established.
+- Following the existing pattern, pure calculation logic (scheduling and pattern calculations) should be separated from services that load data, in the same way `PredictionEngine` is separated from `PredictionService`.
+- Projected cycle days for future dates come from the prediction components, not from a separate calculation in the scheduler.
+- `Task` and `CalendarEvent` remain separate entities.
+- Tasks and daily energy logs are workspace-scoped like all other visitor data.
+
+## 10. API Contracts
 
 Before changing an API:
 - Locate its controller, DTOs, service, and frontend caller.
@@ -124,15 +194,18 @@ Before changing an API:
 - Update related tests and frontend usage together.
 - Document any intentional breaking change.
 
-## 9. Dependency and Security Rules
+## 11. Dependency and Security Rules
 
 - Do not add libraries without a clear reason.
 - Do not place secrets in source code or frontend environment variables exposed to the browser.
 - Keep external AI credentials on the backend.
 - Avoid sending unnecessary user data to external services.
-- Do not log sensitive cycle or symptom information unnecessarily.
+- Do not log sensitive cycle or symptom information unnecessarily, including request bodies and SQL parameter values in deployed environments.
+- Configure allowed CORS origins and the frontend API base URL per environment instead of hardcoding `localhost`.
+- Validate request data and limit request sizes and per-session record counts so the public demo cannot be used to fill the database.
+- Rate-limit demo session creation.
 
-## 10. Architecture Changes
+## 12. Architecture Changes
 
 The architecture may evolve when implementation or testing reveals a better approach.
 

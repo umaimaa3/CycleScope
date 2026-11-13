@@ -99,8 +99,9 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repo
 
 ### Ghost behavior
 
-- [ ] Entering Ghost mode flags the relevant actual cycle as anomalous.
-- [ ] Repeated prediction requests do not cause unnecessary writes.
+- [ ] Completing a cycle whose actual length reached the Ghost threshold flags it as anomalous.
+- [ ] Completing a cycle below the Ghost threshold does not flag it as anomalous.
+- [ ] Prediction requests perform no database writes, including in Ghost mode.
 - [ ] The actual cycle remains `ACTIVE`.
 - [ ] No fabricated confirmed cycle is inserted.
 - [ ] Virtual pivot uses actual start plus predicted cycle length.
@@ -109,7 +110,31 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repo
 - [ ] Multiple future projections have consistent dates.
 - [ ] A newly recorded actual start supersedes Ghost projections.
 
-## 6. API and Frontend
+Date-dependent tests use a fixed `Clock` rather than the system date.
+
+## 6. Demo Sessions and Scenarios
+
+### Isolation
+
+- [ ] Records created in one session are not visible from another session.
+- [ ] Lookups, updates, and deletions by ID cannot reach another session's records.
+- [ ] Requests without a valid session identifier are rejected.
+- [ ] Visitor changes never modify template data.
+- [ ] Resetting a session restores the scenario's starting state.
+- [ ] Inactive sessions are deleted after the configured timeout, and active sessions are not.
+- [ ] Per-session data limits are enforced.
+
+### Scenarios
+
+- [ ] Template day offsets are converted to dates relative to the session creation date.
+- [ ] The default regular-cycle scenario has enough completed cycles for weighted statistics and produces state `NORMAL`.
+- [ ] The Extended scenario produces state `EXTENDED`.
+- [ ] The Ghost scenario produces state `GHOST` with projections.
+- [ ] Each scenario produces the same results for the same fixed clock.
+
+Extended and Ghost scenarios are covered by automated tests and used for documentation screenshots. They are not part of the main demo UI.
+
+## 7. API and Frontend
 
 - [ ] Successful requests return the expected response structure.
 - [ ] Invalid requests are handled consistently.
@@ -119,7 +144,9 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repo
 - [ ] Cycle calculations are not duplicated in frontend components.
 - [ ] Existing API consumers continue to work after changes.
 
-## 7. Nutrition Insights
+## 8. Nutrition Insights
+
+Deferred; see `ROADMAP.md`.
 
 - [ ] Existing hardcoded functionality is understood before replacement.
 - [ ] Supported meal types are handled correctly.
@@ -133,18 +160,21 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repo
 - [ ] Generated suggestions avoid unsupported medical claims.
 - [ ] The UI distinguishes generated suggestions from confirmed facts.
 
-## 8. Symptoms and Analytics
+## 9. Symptoms, Energy, and Analytics
 
 - [ ] Symptoms are associated with the correct recorded dates.
+- [ ] At most one energy rating is stored per day.
 - [ ] Incomplete history is handled.
 - [ ] Aggregations match known sample data.
 - [ ] Missing data does not produce misleading results.
 - [ ] Trends are described as associations rather than proven causes.
 - [ ] Only relevant user-authorized data is used.
 
-## 9. Scheduler
+## 10. Task Planner
 
 - [ ] Tasks can be created, edited, and validated.
+- [ ] Tasks and calendar events remain independent.
+- [ ] Changing energy levels or tasks and regenerating produces an updated schedule.
 - [ ] Generated tasks fit within available time.
 - [ ] Deadlines and priority are handled consistently.
 - [ ] Conflicting requirements are detected.
@@ -155,7 +185,7 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repo
 - [ ] Optional symptom context does not break scheduling.
 - [ ] Users can review and adjust the proposed schedule.
 
-## 10. Persistence and Regression
+## 11. Persistence and Regression
 
 - [ ] Important records persist after application restart.
 - [ ] Schema changes work with the configured database.
@@ -165,7 +195,7 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repo
 - [ ] Frontend and backend builds succeed.
 - [ ] No secrets or unintended files appear in the final diff.
 
-## 11. Milestone Completion Record
+## 12. Milestone Completion Record
 
 For each milestone, record:
 
@@ -183,7 +213,7 @@ Do not mark a test as passed if it was not run.
 
 ### Record: Milestone 1 (in progress) and cycle-start validation
 
-- Milestone: Milestone 1 — Finish Historical Statistics (in progress); cycle-start date validation from Milestone 5, completed early.
+- Milestone: Milestone 1 — Finish Historical Statistics (in progress); cycle-start date validation from Milestone 5, completed early. (Milestone names refer to the roadmap before its 2026-11-13 reorganization; both items are now in Milestone 1 — Correctness Foundations.)
 - Expected behavior: Historical statistics follow the rules in Section 4. A period start is rejected when its date is missing or on or before the latest recorded cycle's start. A rejected start saves nothing. Completing the previous cycle and creating the next `ACTIVE` cycle happen in one transaction.
 - Tests added or updated: `HistoricalStatisticsServiceTest` (7 cases, 9 runs); `CycleHistoryServiceTest` (5 cases).
 - Automated tests run: `./mvnw test -Dtest='CycleHistoryServiceTest,HistoricalStatisticsServiceTest'` — 14 run, 0 failures, 0 errors, 0 skipped.
@@ -191,4 +221,4 @@ Do not mark a test as passed if it was not run.
 - Manual checks performed: Read-only inspection of the `cycle_history` schema. All entity fields have matching columns, and `anomaly` is `boolean NOT NULL DEFAULT false`.
 - Known failures: None in the tests that were run. `BackendApplicationTests.contextLoads` has not been run.
 - Remaining limitations: Tests use mocked repositories, so the repository queries, the `@Transactional` rollback and the controller's HTTP 400 response are not verified. The command-line Java environment is not configured correctly (Java 8 on `PATH`, `JAVA_HOME` unset).
-- Commit identifier: Not yet committed.
+- Commit identifier: `f32cf0f`.

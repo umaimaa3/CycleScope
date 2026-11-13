@@ -7,15 +7,34 @@
 - **Completed Cycle:** A confirmed cycle whose successor has started, allowing its actual cycle length to be calculated.
 - **Future Prediction:** A dynamically calculated estimate of a future period. It is not stored as a `CycleHistory` record.
 - **Ghost Projection:** A hypothetical timeline used when a cycle extends beyond the app's defined threshold. It does not represent a confirmed biological event and is never persisted as actual cycle history.
-- **Anomalous Cycle:** A cycle excluded from historical prediction statistics under the app's anomaly-handling rules. It remains part of confirmed history.
+- **Anomalous Cycle:** A cycle excluded from historical prediction statistics under the app's anomaly-handling rules. A cycle is marked anomalous when it is completed with an actual cycle length that reached the Ghost threshold, using the same boundary rule as the `GHOST` state. It remains part of confirmed history.
 
 ## Prediction Behavior
 
+- **Prediction State:** The derived status of the active cycle relative to its expected period date: `NORMAL`, `EXTENDED`, or `GHOST`. It is calculated on each request, never stored, and separate from `CycleStatus`.
 - **NORMAL:** The prediction state before the expected period date.
 - **EXTENDED:** The prediction state beginning on the expected period date and continuing until the Ghost threshold.
 - **GHOST:** The prediction state after the configured threshold has been crossed.
 - **Virtual Pivot:** The projected boundary at the active cycle's start date plus its predicted cycle length. Ghost projections are calculated relative to this boundary.
 - **Ripple Effect:** The recalculation of subsequent projected dates when a newly confirmed period start differs from the previous prediction.
+- **Extended Cycle:** An active cycle in the `EXTENDED` state: the period is late, but the Ghost threshold has not been reached.
+- **Ghost Cycle:** An active cycle in the `GHOST` state, for which Ghost projections are shown.
+- **Actual Cycle Day:** The 1-based number of days since the active cycle's confirmed start. It keeps increasing when a cycle is late and never wraps.
+- **Projected Cycle Day:** The cycle day on a hypothetical timeline calculated from the virtual pivot. Kept separate from the actual cycle day.
+
+## Demo
+
+- **Demo Session:** A visitor's temporary, isolated use of the demo, identified by a random identifier stored in the browser's `sessionStorage`. It is not an account and does not authenticate anyone.
+- **Workspace:** The set of records owned by one demo session. Every visitor-modifiable record belongs to exactly one workspace.
+- **Scenario:** A named fictional starting dataset, such as the default regular cycle or the Extended and Ghost test scenarios.
+- **Scenario Template:** The read-only stored form of a scenario. Its dates are day offsets relative to the session creation date.
+- **Reset:** Replacing a session's workspace data with a fresh copy of its scenario template.
+
+## Planning
+
+- **Calendar Event:** A dated note or commitment on the calendar (`CalendarEvent`). Not a planner task.
+- **Task:** A schedulable item for the task planner. Separate from `CalendarEvent`. Not yet implemented.
+- **Energy Log:** A user's single energy rating for one day. Not yet implemented.
 
 ## Source of Truth
 
