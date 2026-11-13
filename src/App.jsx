@@ -3,7 +3,7 @@ import DashboardPage from "./pages/DashboardPage";
 import CalendarPage from "./pages/CalendarPage";
 import NutritionPage from "./pages/NutritionPage";
 import InputPage from "./pages/InputPage";
-import Navbar from "./components/Navbar";
+import Navbar from "./components/NavBar";
 import "./App.css";
 
 function App() {
