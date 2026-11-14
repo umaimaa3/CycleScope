@@ -38,14 +38,13 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - The `anomaly` column exists as `boolean NOT NULL DEFAULT false` (read-only schema check). Saving `anomaly = true` has not been exercised.
 - [ ] Test repository retrieval of completed cycles.
 - [x] Test exclusion of anomalous cycles.
-  - Tested for cycle length only.
+  - Tested for both cycle length and period length.
 - [x] Test weighted cycle-length averages.
-- [ ] Test weighted period-length averages.
+- [x] Test weighted period-length averages.
 - [x] Test fallback with zero, one, and two eligible measurements.
 - [x] Test three eligible measurements.
 - [x] Test selection of the five most recent eligible measurements.
-- [ ] Test independent handling of missing cycle and period lengths.
-  - Missing period lengths are tested; missing cycle lengths are not.
+- [x] Test independent handling of missing cycle and period lengths.
 - [ ] Verify integration with `PredictionService`.
 
 ### Foundations

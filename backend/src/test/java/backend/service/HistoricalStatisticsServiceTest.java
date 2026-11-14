@@ -66,6 +66,19 @@ class HistoricalStatisticsServiceTest {
         return cycles;
     }
 
+    // Builds non-anomalous 28-day completed cycles numbered 1..n from oldest
+    // to newest, with the given period lengths
+    private List<CycleHistory> completedCyclesWithPeriodLengths(int... periodLengths) {
+
+        List<CycleHistory> cycles = new ArrayList<>();
+
+        for (int i = 0; i < periodLengths.length; i++) {
+            cycles.add(completedCycle(i + 1, 28, periodLengths[i], false));
+        }
+
+        return cycles;
+    }
+
     private void givenCompletedCycles(List<CycleHistory> cycles) {
         when(cycleHistoryRepository.findAllByStatus(CycleStatus.COMPLETED))
                 .thenReturn(cycles);
@@ -162,5 +175,52 @@ class HistoricalStatisticsServiceTest {
 
         assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
         assertEquals(FALLBACK_PERIOD_LENGTH, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    @Test
+    void missingCycleLengthsDoNotInvalidatePeriodLengthData() {
+
+        // Three period-length measurements but only two cycle-length measurements
+        List<CycleHistory> cycles = List.of(
+                completedCycle(1, 28, 4, false),
+                completedCycle(2, 28, 4, false),
+                completedCycle(3, null, 4, false)
+        );
+
+        givenCompletedCycles(cycles);
+        givenFallbackCycleData();
+
+        assertEquals(FALLBACK_CYCLE_LENGTH, historicalStatisticsService.getPredictedCycleLength());
+        assertEquals(4, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    @Test
+    void periodLengthsUseWeightedAverage() {
+
+        // (3*1 + 5*2 + 7*3) / 6 = 34 / 6 = 5.67
+        // An unweighted average would give 5
+        givenCompletedCycles(completedCyclesWithPeriodLengths(3, 5, 7));
+
+        assertEquals(6, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    @Test
+    void halfwayPeriodAverageRoundsUp() {
+
+        // (4*1 + 4*2 + 5*3) / 6 = 27 / 6 = 4.5
+        givenCompletedCycles(completedCyclesWithPeriodLengths(4, 4, 5));
+
+        assertEquals(5, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    @Test
+    void anomalousCyclesAreExcludedFromPeriodLength() {
+
+        List<CycleHistory> cycles = completedCyclesWithPeriodLengths(5, 5, 5);
+        cycles.add(completedCycle(4, 28, 12, true));
+
+        givenCompletedCycles(cycles);
+
+        assertEquals(5, historicalStatisticsService.getPredictedPeriodLength());
     }
 }

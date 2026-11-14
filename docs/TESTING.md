@@ -72,19 +72,17 @@ Covered by `CycleHistoryServiceTest` using a mocked repository. Not yet verified
 - [x] Older cycles receive lower weights.
 - [x] Newer cycles receive higher weights.
 - [x] Anomalous cycles are excluded.
-- [ ] Records without an actual cycle length are excluded from this calculation.
-  - Not yet tested; only missing period lengths are covered.
+- [x] Records without an actual cycle length are excluded from this calculation.
 
 ### Period-length prediction
 
 - [x] The same minimum-history rule applies independently.
-- [ ] Period lengths are weighted correctly.
-  - Not yet tested; weighted averages are only tested for cycle length.
+- [x] Period lengths are weighted correctly.
 - [x] Missing period lengths do not invalidate otherwise usable cycle-length data.
-- [ ] Anomalous cycles are excluded.
-  - Not yet tested for period length; anomaly exclusion is only tested for cycle length.
-- [ ] Rounding is consistent and tested.
-  - Half-day rounding (29.5 rounds to 30) is tested for cycle length only.
+- [x] Missing cycle lengths do not invalidate otherwise usable period-length data.
+- [x] Anomalous cycles are excluded.
+- [x] Rounding is consistent and tested.
+  - Half-day averages round up for both cycle length (29.5 to 30) and period length (4.5 to 5).
 
 Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repository query that retrieves completed cycles is not covered.
 
