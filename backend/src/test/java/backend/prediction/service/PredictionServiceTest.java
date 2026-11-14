@@ -1,0 +1,133 @@
+package backend.prediction.service;
+
+import backend.model.CycleData;
+import backend.model.CycleHistory;
+import backend.prediction.dto.CyclePredictionDTO;
+import backend.service.CycleHistoryService;
+import backend.service.CycleService;
+import backend.service.HistoricalStatisticsService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.when;
+
+// Unit tests for the prediction workflow, using mocked services and a
+// fixed clock so results do not depend on the date the tests run
+@ExtendWith(MockitoExtension.class)
+class PredictionServiceTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 10, 10);
+
+    @Mock
+    private CycleService cycleService;
+
+    @Mock
+    private CycleHistoryService cycleHistoryService;
+
+    @Mock
+    private HistoricalStatisticsService historicalStatisticsService;
+
+    // Creates the service with a clock fixed at the start of TODAY
+    private PredictionService predictionService() {
+
+        Clock fixedClock = Clock.fixed(
+                TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+                ZoneOffset.UTC
+        );
+
+        return new PredictionService(
+                cycleService,
+                cycleHistoryService,
+                historicalStatisticsService,
+                fixedClock
+        );
+    }
+
+    // Stubs the onboarding configuration, which is always loaded
+    private void givenCycleData(String lastPeriod) {
+        when(cycleService.getCycleData())
+                .thenReturn(new CycleData(28, 5, lastPeriod));
+    }
+
+    private void givenActiveCycleStartingOn(LocalDate startDate) {
+        when(cycleHistoryService.getCurrentCycle())
+                .thenReturn(Optional.of(new CycleHistory(1, startDate)));
+    }
+
+    private void givenPredictedLengths(int cycleLength, int periodLength) {
+        when(historicalStatisticsService.getPredictedCycleLength())
+                .thenReturn(cycleLength);
+        when(historicalStatisticsService.getPredictedPeriodLength())
+                .thenReturn(periodLength);
+    }
+
+    @Test
+    void usesActiveCycleStartAndHistoricalLengths() {
+
+        // Onboarding date differs from the active cycle start,
+        // so the result shows which one was used
+        givenCycleData("2026-09-01");
+        givenActiveCycleStartingOn(LocalDate.of(2026, 10, 1));
+        givenPredictedLengths(30, 6);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(9, prediction.getCycleDayIndex());
+        assertEquals(10, prediction.getCycleDay());
+        assertEquals("Follicular", prediction.getPhase());
+        assertEquals(30, prediction.getCycleLength());
+        assertEquals(6, prediction.getPeriodLength());
+        assertEquals(LocalDate.of(2026, 10, 31), prediction.getPredictedStartDate());
+        assertEquals(LocalDate.of(2026, 11, 5), prediction.getPredictedEndDate());
+    }
+
+    @Test
+    void usesOnboardingDateWhenNoActiveCycleExists() {
+
+        givenCycleData("2026-10-05");
+        when(cycleHistoryService.getCurrentCycle()).thenReturn(Optional.empty());
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(6, prediction.getCycleDay());
+        assertEquals(LocalDate.of(2026, 11, 2), prediction.getPredictedStartDate());
+    }
+
+    @Test
+    void cycleStartDateIsCycleDayOne() {
+
+        givenCycleData("2026-09-01");
+        givenActiveCycleStartingOn(TODAY);
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(0, prediction.getCycleDayIndex());
+        assertEquals(1, prediction.getCycleDay());
+        assertEquals("Menstrual", prediction.getPhase());
+    }
+
+    @Test
+    void lateCycleDayKeepsIncreasingWithoutWrapping() {
+
+        // 39 days after the start of a 28-day cycle
+        givenCycleData("2026-08-01");
+        givenActiveCycleStartingOn(LocalDate.of(2026, 9, 1));
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(40, prediction.getCycleDay());
+        assertEquals("Luteal", prediction.getPhase());
+        assertEquals(LocalDate.of(2026, 9, 29), prediction.getPredictedStartDate());
+    }
+}

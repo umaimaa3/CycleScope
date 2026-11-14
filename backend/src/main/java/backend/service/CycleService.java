@@ -2,6 +2,7 @@ package backend.service;
 
 import backend.model.CycleData;
 import backend.repository.CycleRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 
@@ -12,9 +13,13 @@ public class CycleService {
     // Repository used to access CycleData records in the database
     private final CycleRepository cycleRepository;
 
-    // Constructor injection provides the repository dependency
-    public CycleService(CycleRepository cycleRepository) {
+    // Provides today's date for the default last period start
+    private final Clock clock;
+
+    // Constructor injection provides the repository and clock dependencies
+    public CycleService(CycleRepository cycleRepository, Clock clock) {
         this.cycleRepository = cycleRepository;
+        this.clock = clock;
     }
 
     // Retrieves the user's stored cycle configuration
@@ -23,7 +28,7 @@ public class CycleService {
         return cycleRepository.findAll()
                 .stream()
                 .findFirst()
-                .orElse(new CycleData(28, 5, LocalDate.now().toString()));
+                .orElse(new CycleData(28, 5, LocalDate.now(clock).toString()));
     }
 
     // Validates and saves the user's cycle configuration

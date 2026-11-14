@@ -45,10 +45,12 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Test three eligible measurements.
 - [x] Test selection of the five most recent eligible measurements.
 - [x] Test independent handling of missing cycle and period lengths.
-- [ ] Verify integration with `PredictionService`.
+- [x] Verify integration with `PredictionService`.
+  - `PredictionServiceTest` verifies that predictions use the statistics service's cycle and period lengths (mocked) with a fixed clock.
 
 ### Foundations
-- [ ] Inject a `Clock` for the current date and pass "today" into `PredictionEngine` calculations.
+- [x] Inject a `Clock` for the current date.
+  - `ClockConfig` provides a system-default-zone `Clock`, used by `PredictionService` and `CycleService`. `PredictionEngine` does not read the date; passing "today" into new engine methods is part of Milestone 2. `CycleHistory` audit timestamps still use the system clock.
 - [ ] Create a separate `cyclescope_test` database and point automated tests at it.
 - [ ] Introduce Flyway migrations, baselining the existing development schema.
   - Back up the development database before the first migration modifies it (`ARCHITECTURE.md` Section 6).

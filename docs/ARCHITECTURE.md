@@ -23,7 +23,6 @@ Verified by inspecting the code on 2026-11-10. These describe the current state,
 - `PhaseTimeline` repeats the ovulation-day calculation without the backend's minimum of day 10.
 - `SymptomLog.logDate` and `CalendarEvent.eventDate` are strings in JavaScript `toDateString()` format rather than dates. `CycleData.lastPeriod` is also a string, in `YYYY-MM-DD` format.
 - There is no frontend for recording period starts or ends. `CycleHistoryController` is the only controller without `@CrossOrigin`.
-- `PredictionService` reads the date with `LocalDate.now()`; there is no injectable clock.
 - Prediction states (`NORMAL`, `EXTENDED`, `GHOST`) and projections are not implemented. `CycleHistoryService.markCurrentCycleAsAnomaly()` exists but is unused.
 - There is no task, energy, or planner code.
 - API URLs and CORS origins are hardcoded to `localhost`. The schema is managed by `spring.jpa.hibernate.ddl-auto=update`, with no migrations.
@@ -125,9 +124,9 @@ The session identifier is a random, unguessable value. It isolates visitors' fic
 
 ## 5. Date Handling
 
-**Status: agreed direction, not implemented.**
+**Status: agreed direction, partly implemented.**
 
-- The backend gets "today" from an injected `java.time.Clock` rather than calling `LocalDate.now()` directly. This makes date boundaries and scenarios testable with a fixed clock.
+- The backend gets "today" from an injected `java.time.Clock` (provided by `ClockConfig`) rather than calling `LocalDate.now()` directly. This makes date boundaries and scenarios testable with a fixed clock. Implemented for `PredictionService` and `CycleService`; new date-dependent code should follow the same pattern.
 - "Today" should match the visitor's local date. The proposed approach is for the frontend to send the visitor's IANA time zone and for the backend to calculate the date in that zone. Only the time zone comes from the browser; date calculations stay in the backend.
 - Dates that are stored or compared use `LocalDate`, not display strings.
 - The Calendar page should get per-day cycle information (phase, confirmed or projected period days, and prediction state) from a backend endpoint instead of calculating it in the frontend.

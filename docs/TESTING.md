@@ -57,7 +57,8 @@ Covered by `CycleHistoryServiceTest` using a mocked repository. Not yet verified
 
 - [ ] An early actual start overrides the existing projection.
 - [ ] A late cycle remains `ACTIVE` after the expected date.
-- [ ] Actual cycle day continues increasing without wrapping.
+- [x] Actual cycle day continues increasing without wrapping.
+  - Covered by `PredictionServiceTest` with a fixed clock. The frontend calendar still wraps (see `ARCHITECTURE.md` Section 1).
 - [ ] Recording a new actual start completes the previous cycle and creates the new one.
 
 ## 4. Historical Statistics
