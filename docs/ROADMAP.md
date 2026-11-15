@@ -34,9 +34,9 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 ## Milestone 1 — Correctness Foundations
 
 ### Finish historical statistics
-- [ ] Verify `CycleHistory.anomaly` persistence.
-  - The `anomaly` column exists as `boolean NOT NULL DEFAULT false` (read-only schema check). Saving `anomaly = true` has not been exercised.
-- [ ] Test repository retrieval of completed cycles.
+- [x] Verify `CycleHistory.anomaly` persistence.
+  - `CycleHistoryRepositoryTest` saves `anomaly = true` and reads it back from the `cyclescope_test` database.
+- [x] Test repository retrieval of completed cycles.
 - [x] Test exclusion of anomalous cycles.
   - Tested for both cycle length and period length.
 - [x] Test weighted cycle-length averages.
@@ -51,7 +51,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 ### Foundations
 - [x] Inject a `Clock` for the current date.
   - `ClockConfig` provides a system-default-zone `Clock`, used by `PredictionService` and `CycleService`. `PredictionEngine` does not read the date; passing "today" into new engine methods is part of Milestone 2. `CycleHistory` audit timestamps still use the system clock.
-- [ ] Create a separate `cyclescope_test` database and point automated tests at it.
+- [x] Create a separate `cyclescope_test` database and point automated tests at it.
+  - `src/test/resources/application.properties` replaces the main configuration during tests. The test schema is recreated from the entities on each run until Flyway is introduced.
 - [ ] Introduce Flyway migrations, baselining the existing development schema.
   - Back up the development database before the first migration modifies it (`ARCHITECTURE.md` Section 6).
 - [ ] Store `SymptomLog`, `CalendarEvent`, and `CycleData.lastPeriod` dates as `LocalDate` instead of strings, with a migration that converts existing rows.

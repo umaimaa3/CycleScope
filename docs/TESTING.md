@@ -20,10 +20,11 @@ Before substantial implementation:
 
 - [x] Identify the backend test framework and run command.
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
+  - Database-dependent tests need a running local PostgreSQL server, `DB_PASSWORD`, and an existing `cyclescope_test` database (`CREATE DATABASE cyclescope_test;`). Tests never connect to the `cyclescope` development database.
 - [x] Identify the frontend test framework and run command.
   - No frontend test framework is installed. `npm run build` and `npm run lint` are the available frontend checks. Choosing a framework is deferred to Milestone 3, the first frontend milestone.
 - [x] Run existing tests.
-  - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`. `contextLoads` requires a running PostgreSQL database and `DB_PASSWORD`, and it starts against the development database, where `ddl-auto=update` can alter the schema. No schema changes were made on this run. Tests move to a separate `cyclescope_test` database in Milestone 1.
+  - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`, which at that time ran against the development database without changing its schema. Since 2026-11-14, tests use the separate `cyclescope_test` database.
 - [x] Run relevant builds.
   - The command-line Java environment is configured: Temurin JDK 21 is installed, `JAVA_HOME` points to it, and it precedes Java 8 on `PATH`. The backend compiles as part of the test run. On 2026-11-13, `npm run build` passed.
 - [x] Record pre-existing failures separately from new failures.
@@ -85,7 +86,7 @@ Covered by `CycleHistoryServiceTest` using a mocked repository. Not yet verified
 - [x] Rounding is consistent and tested.
   - Half-day averages round up for both cycle length (29.5 to 30) and period length (4.5 to 5).
 
-Covered by `HistoricalStatisticsServiceTest` using a mocked repository. The repository query that retrieves completed cycles is not covered.
+Covered by `HistoricalStatisticsServiceTest` using a mocked repository. `CycleHistoryRepositoryTest` covers the repository query that retrieves completed cycles, and persistence of the anomaly flag, against the `cyclescope_test` database.
 
 ## 5. Prediction States and Ghost Mode
 
