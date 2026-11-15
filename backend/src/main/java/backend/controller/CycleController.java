@@ -4,7 +4,6 @@ import backend.model.CycleData;
 import backend.service.CycleService;
 import org.springframework.web.bind.annotation.*;
 
-@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 
 // All endpoints begin with /api/cycle

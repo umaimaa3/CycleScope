@@ -24,7 +24,7 @@ Verified by inspecting the code on 2026-11-10. These describe the current state,
 - There is no frontend for recording period starts or ends. `CycleHistoryController` is the only controller without `@CrossOrigin`.
 - Prediction states (`NORMAL`, `EXTENDED`, `GHOST`) and projections are not implemented. `CycleHistoryService.markCurrentCycleAsAnomaly()` exists but is unused.
 - There is no task, energy, or planner code.
-- API URLs and CORS origins are hardcoded to `localhost`.
+- The frontend API URLs are hardcoded to `http://localhost:8080`. Allowed CORS origins are configurable (Section 11).
 - The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
 - Creating a symptom log or calendar event saves the request body directly, so a request that includes an existing record's `id` overwrites that record. This must be closed when records are scoped to workspaces (Milestone 4).
 - The frontend does not yet display backend error messages; a rejected request fails silently in the UI.
@@ -216,7 +216,7 @@ Before changing an API:
 - Keep external AI credentials on the backend.
 - Avoid sending unnecessary user data to external services.
 - Do not log sensitive cycle or symptom information unnecessarily, including request bodies and SQL parameter values in deployed environments.
-- Configure allowed CORS origins and the frontend API base URL per environment instead of hardcoding `localhost`.
+- Configure allowed CORS origins and the frontend API base URL per environment instead of hardcoding `localhost`. CORS origins are implemented through `CorsConfig` and the `cyclescope.cors.allowed-origins` property; do not add `@CrossOrigin` to individual controllers.
 - Validate request data and limit request sizes and per-session record counts so the public demo cannot be used to fill the database.
 - Rate-limit demo session creation.
 

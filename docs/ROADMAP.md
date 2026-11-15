@@ -61,7 +61,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `ApiExceptionHandler` returns 400, 404, and 409 errors in `ProblemDetail` format for all endpoints (`ARCHITECTURE.md` Section 10). Missing records return 404, including updates and deletions.
 - [x] Validate request data and date handling.
   - Period starts and ends (`TESTING.md` Section 3); cycle setup (cycle length 15–60, period length 1–15 and shorter than the cycle, last period required and not in the future); symptom logs (date required and not in the future, symptom required, intensity 1–5 when provided); calendar events (date and text required, any date allowed). Today is always accepted. Invalid cycle setup values are now rejected instead of being replaced with 28/5.
-- [ ] Replace per-controller `localhost` CORS annotations with environment-based configuration.
+- [x] Replace per-controller `localhost` CORS annotations with environment-based configuration.
+  - `CorsConfig` applies the `cyclescope.cors.allowed-origins` property (default `http://localhost:5173`, overridable with `CYCLESCOPE_CORS_ALLOWED_ORIGINS`) to all `/api/**` endpoints, including cycle history, which previously had no CORS configuration. The frontend API base URL is still hardcoded; that is part of Milestone 9.
 
 ## Milestone 2 — Prediction States and Ghost Projections
 

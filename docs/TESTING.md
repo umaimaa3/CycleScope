@@ -229,3 +229,15 @@ Do not mark a test as passed if it was not run.
 - Known failures: None in the tests that were run. `BackendApplicationTests.contextLoads` has not been run.
 - Remaining limitations: Tests use mocked repositories, so the repository queries, the `@Transactional` rollback and the controller's HTTP 400 response are not verified. The command-line Java environment is not configured correctly (Java 8 on `PATH`, `JAVA_HOME` unset).
 - Commit identifier: `f32cf0f`.
+
+### Record: Milestone 1 — Correctness Foundations
+
+- Milestone: Milestone 1 — Correctness Foundations.
+- Expected behavior: Historical statistics follow the rules in Section 4. "Today" comes from an injected `Clock`. Tests run against `cyclescope_test`. Flyway migrations manage the schema and Hibernate only validates it. Symptom, calendar event, and cycle data dates are stored as dates and exchanged as `YYYY-MM-DD`. All endpoints validate requests and return 400, 404, or 409 `ProblemDetail` errors. CORS origins come from configuration.
+- Tests added or updated: `HistoricalStatisticsServiceTest` (13 runs), `PredictionServiceTest` (4), `CycleHistoryRepositoryTest` (2), `SymptomLogRepositoryTest` (1), `CycleHistoryServiceTest` (14), `CycleServiceTest` (13 runs), `SymptomLogServiceTest` (12 runs), `CalendarEventServiceTest` (9), `CycleHistoryControllerTest` (7), `CycleControllerTest` (2), `CorsConfigTest` (2).
+- Automated tests run: `./mvnw test` — 80 run, 0 failures, 0 errors, 0 skipped.
+- Build result: Backend compiled as part of the test run. Frontend `npm run build` passed. `npm run lint` reports the 6 pre-existing errors only.
+- Manual checks performed: Read-only verification of the development database before and after each migration: baselined at version 1 with data unchanged, then V2 converted all 5 date values as previewed. Development database backups: `cyclescope-2026-11-14-pre-flyway.dump` and `cyclescope-2026-11-14-pre-v2.dump` in `C:\Users\umaim\cyclescope-backups`. The application started successfully against the development database after each migration. No manual browser testing yet.
+- Known failures: None.
+- Remaining limitations: Frontend flows (symptom logging, calendar events, cycle setup) have not been tested in a browser since the date-format and validation changes. The frontend does not display backend error messages. The `@Transactional` rollback of period starts is not verified against a database. Creating a symptom or calendar event with an existing `id` overwrites that record (to be closed in Milestone 4). Mockito warns that its self-attaching agent will stop working in a future JDK.
+- Commit identifier: Milestone 1 commits `b0fc195` through the CORS configuration commit.

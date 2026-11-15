@@ -4,7 +4,6 @@ import backend.prediction.dto.CyclePredictionDTO;
 import org.springframework.web.bind.annotation.*;
 import backend.prediction.service.PredictionService;
 
-@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 
 // All prediction endpoints begin with /api/prediction
