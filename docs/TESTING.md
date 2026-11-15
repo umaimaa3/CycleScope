@@ -20,7 +20,7 @@ Before substantial implementation:
 
 - [x] Identify the backend test framework and run command.
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
-  - Database-dependent tests need a running local PostgreSQL server, `DB_PASSWORD`, and an existing `cyclescope_test` database (`CREATE DATABASE cyclescope_test;`). Tests never connect to the `cyclescope` development database.
+  - Database-dependent tests need a running local PostgreSQL server, `DB_PASSWORD`, and an existing `cyclescope_test` database (`CREATE DATABASE cyclescope_test;`). Flyway applies the migrations to it automatically. Tests never connect to the `cyclescope` development database.
 - [x] Identify the frontend test framework and run command.
   - No frontend test framework is installed. `npm run build` and `npm run lint` are the available frontend checks. Choosing a framework is deferred to Milestone 3, the first frontend milestone.
 - [x] Run existing tests.

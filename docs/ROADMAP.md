@@ -52,9 +52,9 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Inject a `Clock` for the current date.
   - `ClockConfig` provides a system-default-zone `Clock`, used by `PredictionService` and `CycleService`. `PredictionEngine` does not read the date; passing "today" into new engine methods is part of Milestone 2. `CycleHistory` audit timestamps still use the system clock.
 - [x] Create a separate `cyclescope_test` database and point automated tests at it.
-  - `src/test/resources/application.properties` replaces the main configuration during tests. The test schema is recreated from the entities on each run until Flyway is introduced.
-- [ ] Introduce Flyway migrations, baselining the existing development schema.
-  - Back up the development database before the first migration modifies it (`ARCHITECTURE.md` Section 6).
+  - `src/test/resources/application.properties` replaces the main configuration during tests.
+- [x] Introduce Flyway migrations, baselining the existing development schema.
+  - `V1__baseline.sql` reproduces the pre-Flyway schema. The development database was backed up to `C:\Users\umaim\cyclescope-backups\cyclescope-2026-11-14-pre-flyway.dump` and then baselined at version 1 without running V1; its data is unchanged. The test database is built by running V1. `ddl-auto` is now `validate` in both configurations.
 - [ ] Store `SymptomLog`, `CalendarEvent`, and `CycleData.lastPeriod` dates as `LocalDate` instead of strings, with a migration that converts existing rows.
 - [ ] Add consistent request validation and error responses (400/404 instead of 500).
 - [ ] Validate request data and date handling.

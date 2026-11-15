@@ -25,7 +25,8 @@ Verified by inspecting the code on 2026-11-10. These describe the current state,
 - There is no frontend for recording period starts or ends. `CycleHistoryController` is the only controller without `@CrossOrigin`.
 - Prediction states (`NORMAL`, `EXTENDED`, `GHOST`) and projections are not implemented. `CycleHistoryService.markCurrentCycleAsAnomaly()` exists but is unused.
 - There is no task, energy, or planner code.
-- API URLs and CORS origins are hardcoded to `localhost`. The schema is managed by `spring.jpa.hibernate.ddl-auto=update`, with no migrations.
+- API URLs and CORS origins are hardcoded to `localhost`.
+- The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
 - Request bodies are not validated, and a missing calendar event raises a `RuntimeException` that produces HTTP 500.
 
 ## 2. Intended Backend Structure
@@ -145,12 +146,13 @@ Never assume that editing a Java entity automatically updates every existing dat
 
 Deleting expired demo sessions through the documented session lifecycle is expected behavior and is not a destructive operation in this sense; any other bulk deletion still requires approval.
 
-### Migrations and databases (decided, partly implemented)
+### Migrations and databases
 
-- Use Flyway versioned migrations for schema changes and template seed data, replacing reliance on `ddl-auto=update`.
-- The existing development database was created by `ddl-auto=update`, so Flyway must baseline its current schema rather than recreate it.
-- Back up the development database before the first migration modifies it.
-- Automated tests use a separate local `cyclescope_test` database, so test runs never change the development database. Implemented: `src/test/resources/application.properties` replaces the main configuration on the test classpath.
+- Flyway versioned migrations in `backend/src/main/resources/db/migration` manage the schema and will hold template seed data. Hibernate uses `ddl-auto=validate` and never changes the schema.
+- Make every schema change by adding a new `V<n>__<description>.sql` migration. Never edit a migration that has already been applied to a database.
+- `V1__baseline.sql` reproduces the schema that `ddl-auto=update` had created. The development database was baselined at version 1 (`spring.flyway.baseline-on-migrate`), so V1 never ran against it; new, empty databases run V1.
+- Back up the development database before a migration modifies its data. The pre-Flyway backup is `C:\Users\umaim\cyclescope-backups\cyclescope-2026-11-14-pre-flyway.dump`.
+- Automated tests use a separate local `cyclescope_test` database, so test runs never change the development database. `src/test/resources/application.properties` replaces the main configuration on the test classpath, and Flyway builds the test schema with the same migrations.
 - Existing development data is test data. Valid values are converted by migrations. Recreating the development database may be proposed if a clean migration proves difficult, but nothing is deleted or reset without explicit approval.
 
 ## 7. Frontend Responsibilities
