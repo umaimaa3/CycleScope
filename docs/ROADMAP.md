@@ -58,8 +58,9 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Store `SymptomLog`, `CalendarEvent`, and `CycleData.lastPeriod` dates as `LocalDate` instead of strings, with a migration that converts existing rows.
   - `V2__convert_string_dates_to_date.sql` converted all 5 development rows correctly after a backup (`cyclescope-2026-11-14-pre-v2.dump`). The API now sends and returns symptom and calendar event dates as `YYYY-MM-DD`, and the Dashboard and Calendar pages were updated to match.
 - [ ] Add consistent request validation and error responses (400/404 instead of 500).
+  - `ApiExceptionHandler` returns 400, 404, and 409 errors in `ProblemDetail` format. Applied to the cycle-history endpoints, including 404 for missing cycles. Remaining: cycle setup, symptom, and calendar event endpoints.
 - [ ] Validate request data and date handling.
-  - Period-start validation is implemented: missing dates, and dates on or before the latest recorded start, are rejected. The rejection is covered by service-level unit tests. The endpoint's HTTP 400 response is not yet tested. Period-end validation and future-dated starts are not yet handled.
+  - Period starts and ends are fully validated and tested, including future dates (`TESTING.md` Section 3). Remaining: cycle setup, symptom, and calendar event validation.
 - [ ] Replace per-controller `localhost` CORS annotations with environment-based configuration.
 
 ## Milestone 2 — Prediction States and Ghost Projections
@@ -103,7 +104,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [ ] Test lifecycle transitions.
   - Cycle-start transitions (completing the `ACTIVE` cycle and creating the next one) are covered by service-level unit tests with a mocked repository. Not yet verified against the database.
 - [ ] Test early and late actual starts.
-- [ ] Test period-end handling.
+- [x] Test period-end handling.
+  - Service and controller tests with mocked dependencies (`TESTING.md` Section 3).
 - [ ] Test historical statistics and anomaly behavior.
 - [ ] Verify database persistence across restarts.
 - [ ] Remove obsolete code only after confirming it is unused.

@@ -26,7 +26,7 @@ Verified by inspecting the code on 2026-11-10. These describe the current state,
 - There is no task, energy, or planner code.
 - API URLs and CORS origins are hardcoded to `localhost`.
 - The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
-- Request bodies are not validated, and a missing calendar event raises a `RuntimeException` that produces HTTP 500.
+- Cycle setup, symptom, and calendar event requests are not validated, and a missing calendar event raises a `RuntimeException` that produces HTTP 500. Cycle-history requests are validated.
 
 ## 2. Intended Backend Structure
 
@@ -201,6 +201,12 @@ Before changing an API:
 - Preserve compatibility when practical.
 - Update related tests and frontend usage together.
 - Document any intentional breaking change.
+
+### Error responses
+
+- Services throw `InvalidRequestException` (400), `NotFoundException` (404), or `ConflictException` (409) from `backend.exception`. `ApiExceptionHandler` converts them, and Spring's own request errors such as malformed JSON or unparseable dates, into `ProblemDetail` responses (`application/problem+json`) with a human-readable `detail` message.
+- Validation and business rules live in services, not in annotations, because most rules compare fields with each other or with today's date.
+- Requests for a record that does not exist return 404, including `GET` requests.
 
 ## 11. Dependency and Security Rules
 

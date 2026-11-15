@@ -43,16 +43,20 @@ Use the commands and dependencies actually present in the repository.
 - [x] The new cycle receives the next cycle number.
 - [x] The new cycle is `ACTIVE`.
 - [x] Invalid or missing dates are handled appropriately.
-  - A missing start date, or a start date on or before the latest recorded cycle's start, is rejected before anything is saved. The endpoint returns HTTP 400 Bad Request.
+  - A missing start date, a future start date, or a start date on or before the latest recorded cycle's start, is rejected before anything is saved. Today is accepted. The endpoint returns HTTP 400 Bad Request.
 
-Covered by `CycleHistoryServiceTest` using a mocked repository. Not yet verified: the `@Transactional` rollback (requires a database) and the controller's HTTP 400 response.
+Covered by `CycleHistoryServiceTest` using a mocked repository and a fixed clock, and by `CycleHistoryControllerTest` for the HTTP responses. Not yet verified: the `@Transactional` rollback (requires a database).
 
 ### Ending a period
 
-- [ ] Actual end date is recorded.
-- [ ] Actual period length includes both start and end dates.
-- [ ] Ending a period does not complete the cycle.
-- [ ] Cycle length remains unset until the next actual start establishes it.
+- [x] Actual end date is recorded.
+- [x] Actual period length includes both start and end dates.
+- [x] Ending a period does not complete the cycle.
+- [x] Cycle length remains unset until the next actual start establishes it.
+- [x] Invalid period ends are rejected.
+  - A missing end date, an end before the cycle's start, or a future end returns HTTP 400. A missing cycle returns 404. A cycle that is not active returns 409. An end on the start date gives a one-day period.
+
+Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest`.
 
 ### Early and late starts
 

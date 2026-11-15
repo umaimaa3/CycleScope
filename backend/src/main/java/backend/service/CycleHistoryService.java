@@ -1,5 +1,8 @@
 package backend.service;
 
+import backend.exception.ConflictException;
+import backend.exception.InvalidRequestException;
+import backend.exception.NotFoundException;
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.repository.CycleHistoryRepository;
@@ -7,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -19,9 +23,13 @@ public class CycleHistoryService {
     // Repository used to retrieve and persist cycle-history records
     private final CycleHistoryRepository cycleHistoryRepository;
 
-    // Constructor injection provides the repository dependency
-    public CycleHistoryService(CycleHistoryRepository cycleHistoryRepository) {
+    // Provides today's date for rejecting future period dates
+    private final Clock clock;
+
+    // Constructor injection provides the repository and clock dependencies
+    public CycleHistoryService(CycleHistoryRepository cycleHistoryRepository, Clock clock) {
         this.cycleHistoryRepository = cycleHistoryRepository;
+        this.clock = clock;
     }
 
     // Saves a cycle-history record to the database
@@ -122,32 +130,39 @@ public class CycleHistoryService {
         } 
     }
 
-    // A period start is valid when a date is provided and it falls after
-    // the latest recorded cycle's start, so every completed cycle has
-    // an actual cycle length of at least one day
-    private boolean isValidPeriodStart(LocalDate actualStartDate) {
+    // A period start must be provided, must not be in the future, and must
+    // fall after the latest recorded cycle's start, so every completed
+    // cycle has an actual cycle length of at least one day
+    private void validatePeriodStart(LocalDate actualStartDate) {
 
         if (actualStartDate == null) {
-            return false;
+            throw new InvalidRequestException("actualStartDate is required.");
         }
 
-        return getLatestCycle()
+        if (actualStartDate.isAfter(LocalDate.now(clock))) {
+            throw new InvalidRequestException("actualStartDate cannot be in the future.");
+        }
+
+        boolean afterLatestStart = getLatestCycle()
                 .map(CycleHistory::getActualStartDate)
                 .map(actualStartDate::isAfter)
                 .orElse(true);
+
+        if (!afterLatestStart) {
+            throw new InvalidRequestException(
+                    "actualStartDate must be after the latest recorded period start.");
+        }
     }
 
     // Records a new period start by completing the current cycle
     // and creating a new active cycle
     //
-    // Returns an empty Optional without saving anything if the start date is invalid
+    // Throws InvalidRequestException without saving anything if the start date is invalid
     // @Transactional ensures both saves succeed or roll back together
     @Transactional
-    public Optional<CycleHistory> recordPeriodStart(LocalDate actualStartDate) {
+    public CycleHistory recordPeriodStart(LocalDate actualStartDate) {
 
-        if (!isValidPeriodStart(actualStartDate)) {
-            return Optional.empty();
-        }
+        validatePeriodStart(actualStartDate);
 
         Optional<CycleHistory> currentCycle = getCurrentCycle();
 
@@ -171,24 +186,37 @@ public class CycleHistoryService {
 
         cycleHistoryRepository.save(newCycle);
 
-        return Optional.of(newCycle);
+        return newCycle;
     }
 
     // Records the actual period end date and calculates the observed period length
-    public Optional<CycleHistory> recordPeriodEnd(
+    //
+    // The end date must be provided, must not be before the cycle's start
+    // or in the future, and can only be recorded for the active cycle.
+    // Recording it again replaces the previous end date.
+    public CycleHistory recordPeriodEnd(
             Long id,
             LocalDate actualEndDate) {
 
-        Optional<CycleHistory> cycle = getCycleById(id);
+        CycleHistory currentCycle = getCycleById(id)
+                .orElseThrow(() -> new NotFoundException("Cycle " + id + " was not found."));
 
-        if (cycle.isEmpty()) {
-            return Optional.empty();
+        if (actualEndDate == null) {
+            throw new InvalidRequestException("actualEndDate is required.");
         }
 
-        CycleHistory currentCycle = cycle.get();
-
         if (currentCycle.getStatus() != CycleStatus.ACTIVE) {
-            return Optional.empty();
+            throw new ConflictException(
+                    "A period end can only be recorded for the active cycle.");
+        }
+
+        if (actualEndDate.isBefore(currentCycle.getActualStartDate())) {
+            throw new InvalidRequestException(
+                    "actualEndDate cannot be before the cycle's start date.");
+        }
+
+        if (actualEndDate.isAfter(LocalDate.now(clock))) {
+            throw new InvalidRequestException("actualEndDate cannot be in the future.");
         }
 
         currentCycle.setActualEndDate(actualEndDate);
@@ -197,7 +225,7 @@ public class CycleHistoryService {
 
         cycleHistoryRepository.save(currentCycle);
 
-        return Optional.of(currentCycle);
+        return currentCycle;
     }
 
 }

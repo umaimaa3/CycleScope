@@ -1,38 +1,55 @@
 package backend.service;
 
+import backend.exception.ConflictException;
+import backend.exception.InvalidRequestException;
+import backend.exception.NotFoundException;
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.repository.CycleHistoryRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Unit tests for recording period starts, using a mocked repository
-// so no Spring context or database is required
+// Unit tests for recording period starts and ends, using a mocked repository
+// and a fixed clock so no Spring context or database is required
 @ExtendWith(MockitoExtension.class)
 class CycleHistoryServiceTest {
 
     private static final LocalDate ACTIVE_START = LocalDate.of(2026, 10, 1);
+    private static final LocalDate TODAY = LocalDate.of(2026, 10, 20);
+    private static final Long CYCLE_ID = 1L;
 
     @Mock
     private CycleHistoryRepository cycleHistoryRepository;
 
-    @InjectMocks
     private CycleHistoryService cycleHistoryService;
+
+    @BeforeEach
+    void createService() {
+
+        Clock fixedClock = Clock.fixed(
+                TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+                ZoneOffset.UTC
+        );
+
+        cycleHistoryService = new CycleHistoryService(cycleHistoryRepository, fixedClock);
+    }
 
     // Stubs an existing active cycle that is also the latest recorded cycle
     private CycleHistory givenLatestActiveCycle() {
@@ -45,18 +62,41 @@ class CycleHistoryServiceTest {
         return activeCycle;
     }
 
+    // Stubs a cycle that can be found by CYCLE_ID
+    private CycleHistory givenCycleWithId(CycleStatus status) {
+
+        CycleHistory cycle = new CycleHistory(1, ACTIVE_START);
+        cycle.setStatus(status);
+
+        when(cycleHistoryRepository.findById(CYCLE_ID))
+                .thenReturn(Optional.of(cycle));
+
+        return cycle;
+    }
+
     // Asserts that a rejected start left the existing cycle unchanged
     private void assertUnchanged(CycleHistory activeCycle) {
         assertEquals(CycleStatus.ACTIVE, activeCycle.getStatus());
         assertNull(activeCycle.getActualCycleLength());
     }
 
+    // Period starts
+
     @Test
     void nullStartDateIsRejected() {
 
-        Optional<CycleHistory> result = cycleHistoryService.recordPeriodStart(null);
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodStart(null));
 
-        assertTrue(result.isEmpty());
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void futureStartIsRejected() {
+
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodStart(TODAY.plusDays(1)));
+
         verify(cycleHistoryRepository, never()).save(any());
     }
 
@@ -65,9 +105,9 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
-        Optional<CycleHistory> result = cycleHistoryService.recordPeriodStart(ACTIVE_START);
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START));
 
-        assertTrue(result.isEmpty());
         assertUnchanged(activeCycle);
         verify(cycleHistoryRepository, never()).save(any());
     }
@@ -77,10 +117,9 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
-        Optional<CycleHistory> result =
-                cycleHistoryService.recordPeriodStart(ACTIVE_START.minusDays(11));
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START.minusDays(11)));
 
-        assertTrue(result.isEmpty());
         assertUnchanged(activeCycle);
         verify(cycleHistoryRepository, never()).save(any());
     }
@@ -93,12 +132,9 @@ class CycleHistoryServiceTest {
         when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
 
-        Optional<CycleHistory> result =
+        CycleHistory newCycle =
                 cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(1));
 
-        assertTrue(result.isPresent());
-
-        CycleHistory newCycle = result.get();
         assertEquals(2, newCycle.getCycleNumber());
         assertEquals(ACTIVE_START.plusDays(1), newCycle.getActualStartDate());
         assertEquals(CycleStatus.ACTIVE, newCycle.getStatus());
@@ -111,6 +147,20 @@ class CycleHistoryServiceTest {
     }
 
     @Test
+    void todayIsAcceptedAsPeriodStart() {
+
+        CycleHistory activeCycle = givenLatestActiveCycle();
+
+        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+                .thenReturn(Optional.of(activeCycle));
+
+        CycleHistory newCycle = cycleHistoryService.recordPeriodStart(TODAY);
+
+        assertEquals(TODAY, newCycle.getActualStartDate());
+        assertEquals(19, activeCycle.getActualCycleLength());
+    }
+
+    @Test
     void firstCycleEverIsCreatedAsActiveCycleOne() {
 
         when(cycleHistoryRepository.findTopByOrderByCycleNumberDesc())
@@ -118,15 +168,96 @@ class CycleHistoryServiceTest {
         when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
                 .thenReturn(Optional.empty());
 
-        Optional<CycleHistory> result = cycleHistoryService.recordPeriodStart(ACTIVE_START);
+        CycleHistory newCycle = cycleHistoryService.recordPeriodStart(ACTIVE_START);
 
-        assertTrue(result.isPresent());
-
-        CycleHistory newCycle = result.get();
         assertEquals(1, newCycle.getCycleNumber());
         assertEquals(ACTIVE_START, newCycle.getActualStartDate());
         assertEquals(CycleStatus.ACTIVE, newCycle.getStatus());
 
         verify(cycleHistoryRepository, times(1)).save(any());
+    }
+
+    // Period ends
+
+    @Test
+    void endForMissingCycleIsNotFound() {
+
+        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void nullEndDateIsRejected() {
+
+        givenCycleWithId(CycleStatus.ACTIVE);
+
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodEnd(CYCLE_ID, null));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void endForCompletedCycleIsConflict() {
+
+        givenCycleWithId(CycleStatus.COMPLETED);
+
+        assertThrows(ConflictException.class,
+                () -> cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START.plusDays(4)));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void endBeforeStartIsRejected() {
+
+        givenCycleWithId(CycleStatus.ACTIVE);
+
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START.minusDays(1)));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void futureEndIsRejected() {
+
+        givenCycleWithId(CycleStatus.ACTIVE);
+
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodEnd(CYCLE_ID, TODAY.plusDays(1)));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void endRecordsInclusivePeriodLengthWithoutCompletingCycle() {
+
+        CycleHistory cycle = givenCycleWithId(CycleStatus.ACTIVE);
+
+        CycleHistory result =
+                cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START.plusDays(4));
+
+        // October 1 through October 5 inclusive
+        assertEquals(ACTIVE_START.plusDays(4), result.getActualEndDate());
+        assertEquals(5, result.getActualPeriodLength());
+        assertEquals(CycleStatus.ACTIVE, result.getStatus());
+        assertNull(result.getActualCycleLength());
+
+        verify(cycleHistoryRepository).save(cycle);
+    }
+
+    @Test
+    void endOnStartDateGivesOneDayPeriod() {
+
+        givenCycleWithId(CycleStatus.ACTIVE);
+
+        CycleHistory result = cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START);
+
+        assertEquals(1, result.getActualPeriodLength());
     }
 }

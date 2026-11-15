@@ -32,53 +32,50 @@ public class CycleHistoryController {
 
     // GET /api/cycle-history/{id}
     // Retrieves a specific cycle by its database ID
+    // Returns 404 Not Found if no cycle has this ID
     @GetMapping("/{id}")
-    public CycleHistory getCycleById(@PathVariable Long id) {
-        return cycleHistoryService.getCycleById(id)
-        .orElse(null);
+    public ResponseEntity<CycleHistory> getCycleById(@PathVariable Long id) {
+        return ResponseEntity.of(cycleHistoryService.getCycleById(id));
     }
 
     // GET /api/cycle-history/latest
     // Returns the cycle with the highest cycle number
+    // Returns 404 Not Found if no cycles have been recorded
     @GetMapping("/latest")
-    public CycleHistory getLatestCycle() {
-        return cycleHistoryService.getLatestCycle()
-                .orElse(null);
+    public ResponseEntity<CycleHistory> getLatestCycle() {
+        return ResponseEntity.of(cycleHistoryService.getLatestCycle());
     }
 
     // GET /api/cycle-history/current
     // Returns the current active cycle
+    // Returns 404 Not Found if there is no active cycle
     @GetMapping("/current")
-    public CycleHistory getCurrentCycle() {
-        return cycleHistoryService.getCurrentCycle()
-                .orElse(null);
+    public ResponseEntity<CycleHistory> getCurrentCycle() {
+        return ResponseEntity.of(cycleHistoryService.getCurrentCycle());
     }
 
     // POST /api/cycle-history/start
     // Records a new period start and creates a new active cycle
-    // Returns 400 Bad Request if the start date is missing or not after
-    // the latest recorded cycle's start
+    // Returns 400 Bad Request if the start date is missing, in the future,
+    // or not after the latest recorded cycle's start
     @PostMapping("/start")
-    public ResponseEntity<CycleHistory> recordPeriodStart(
+    public CycleHistory recordPeriodStart(
             @RequestBody RecordPeriodStartRequest request) {
 
-        return cycleHistoryService
-                .recordPeriodStart(request.actualStartDate())
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.badRequest().build());
+        return cycleHistoryService.recordPeriodStart(request.actualStartDate());
     }
 
     // POST /api/cycle-history/{id}/end
     // Records the actual period end date
+    // Returns 404 Not Found if the cycle does not exist, 409 Conflict if it
+    // is not the active cycle, and 400 Bad Request if the end date is
+    // missing, before the cycle's start, or in the future
     @PostMapping("/{id}/end")
-    public ResponseEntity<CycleHistory> recordPeriodEnd(
+    public CycleHistory recordPeriodEnd(
             @PathVariable Long id,
             @RequestBody RecordPeriodEndRequest request) {
 
-        return cycleHistoryService
-                .recordPeriodEnd(id, request.actualEndDate())
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return cycleHistoryService.recordPeriodEnd(id, request.actualEndDate());
     }
     
 }
