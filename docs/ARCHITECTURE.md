@@ -26,7 +26,8 @@ Verified by inspecting the code on 2026-11-10. These describe the current state,
 - There is no task, energy, or planner code.
 - API URLs and CORS origins are hardcoded to `localhost`.
 - The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
-- Cycle setup, symptom, and calendar event requests are not validated, and a missing calendar event raises a `RuntimeException` that produces HTTP 500. Cycle-history requests are validated.
+- Creating a symptom log or calendar event saves the request body directly, so a request that includes an existing record's `id` overwrites that record. This must be closed when records are scoped to workspaces (Milestone 4).
+- The frontend does not yet display backend error messages; a rejected request fails silently in the UI.
 
 ## 2. Intended Backend Structure
 

@@ -57,10 +57,10 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `V1__baseline.sql` reproduces the pre-Flyway schema. The development database was backed up to `C:\Users\umaim\cyclescope-backups\cyclescope-2026-11-14-pre-flyway.dump` and then baselined at version 1 without running V1; its data is unchanged. The test database is built by running V1. `ddl-auto` is now `validate` in both configurations.
 - [x] Store `SymptomLog`, `CalendarEvent`, and `CycleData.lastPeriod` dates as `LocalDate` instead of strings, with a migration that converts existing rows.
   - `V2__convert_string_dates_to_date.sql` converted all 5 development rows correctly after a backup (`cyclescope-2026-11-14-pre-v2.dump`). The API now sends and returns symptom and calendar event dates as `YYYY-MM-DD`, and the Dashboard and Calendar pages were updated to match.
-- [ ] Add consistent request validation and error responses (400/404 instead of 500).
-  - `ApiExceptionHandler` returns 400, 404, and 409 errors in `ProblemDetail` format. Applied to the cycle-history endpoints, including 404 for missing cycles. Remaining: cycle setup, symptom, and calendar event endpoints.
-- [ ] Validate request data and date handling.
-  - Period starts and ends are fully validated and tested, including future dates (`TESTING.md` Section 3). Remaining: cycle setup, symptom, and calendar event validation.
+- [x] Add consistent request validation and error responses (400/404 instead of 500).
+  - `ApiExceptionHandler` returns 400, 404, and 409 errors in `ProblemDetail` format for all endpoints (`ARCHITECTURE.md` Section 10). Missing records return 404, including updates and deletions.
+- [x] Validate request data and date handling.
+  - Period starts and ends (`TESTING.md` Section 3); cycle setup (cycle length 15–60, period length 1–15 and shorter than the cycle, last period required and not in the future); symptom logs (date required and not in the future, symptom required, intensity 1–5 when provided); calendar events (date and text required, any date allowed). Today is always accepted. Invalid cycle setup values are now rejected instead of being replaced with 28/5.
 - [ ] Replace per-controller `localhost` CORS annotations with environment-based configuration.
 
 ## Milestone 2 — Prediction States and Ghost Projections

@@ -1,5 +1,6 @@
 package backend.service;
 
+import backend.exception.InvalidRequestException;
 import backend.model.CycleData;
 import backend.repository.CycleRepository;
 import java.time.Clock;
@@ -9,6 +10,12 @@ import org.springframework.stereotype.Service;
 // Service layer responsible for managing the user's cycle configuration
 @Service
 public class CycleService {
+
+    // Supported ranges for the configured fallback lengths, in days
+    private static final int MIN_CYCLE_LENGTH = 15;
+    private static final int MAX_CYCLE_LENGTH = 60;
+    private static final int MIN_PERIOD_LENGTH = 1;
+    private static final int MAX_PERIOD_LENGTH = 15;
 
     // Repository used to access CycleData records in the database
     private final CycleRepository cycleRepository;
@@ -31,18 +38,40 @@ public class CycleService {
                 .orElse(new CycleData(28, 5, LocalDate.now(clock)));
     }
 
+    // Rejects cycle configurations outside the supported ranges
+    private void validateCycleData(CycleData cycleData) {
+
+        int cycleLength = cycleData.getCycleLength();
+        int periodLength = cycleData.getPeriodLength();
+
+        if (cycleLength < MIN_CYCLE_LENGTH || cycleLength > MAX_CYCLE_LENGTH) {
+            throw new InvalidRequestException("cycleLength must be between "
+                    + MIN_CYCLE_LENGTH + " and " + MAX_CYCLE_LENGTH + " days.");
+        }
+
+        if (periodLength < MIN_PERIOD_LENGTH || periodLength > MAX_PERIOD_LENGTH) {
+            throw new InvalidRequestException("periodLength must be between "
+                    + MIN_PERIOD_LENGTH + " and " + MAX_PERIOD_LENGTH + " days.");
+        }
+
+        if (periodLength >= cycleLength) {
+            throw new InvalidRequestException("periodLength must be shorter than cycleLength.");
+        }
+
+        if (cycleData.getLastPeriod() == null) {
+            throw new InvalidRequestException("lastPeriod is required.");
+        }
+
+        if (cycleData.getLastPeriod().isAfter(LocalDate.now(clock))) {
+            throw new InvalidRequestException("lastPeriod cannot be in the future.");
+        }
+    }
+
     // Validates and saves the user's cycle configuration
+    // Throws InvalidRequestException without saving if any value is invalid
     public CycleData saveCycleData(CycleData cycleData) {
 
-        // Replace invalid cycle lengths with the default value
-        if (cycleData.getCycleLength() <= 0) {
-            cycleData.setCycleLength(28);
-        }
-
-        // Replace invalid period lengths with the default value
-        if (cycleData.getPeriodLength() <= 0) {
-            cycleData.setPeriodLength(5);
-        }
+        validateCycleData(cycleData);
 
         // Retrieve the existing configuration if one exists
         // Otherwise, create a new CycleData object

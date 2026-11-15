@@ -143,7 +143,8 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
 ## 7. API and Frontend
 
 - [ ] Successful requests return the expected response structure.
-- [ ] Invalid requests are handled consistently.
+- [x] Invalid requests are handled consistently.
+  - Backend: all endpoints return `ProblemDetail` errors with 400, 404, or 409. Covered by the service tests and by `CycleHistoryControllerTest` and `CycleControllerTest`. Frontend display of these errors is not yet implemented.
 - [ ] Empty or missing data is handled gracefully.
 - [ ] Loading and error states are usable.
 - [ ] The frontend displays confirmed data and projections distinctly.
