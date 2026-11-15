@@ -5,6 +5,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
+import java.time.LocalDate;
+
 @Entity 
 public class CycleData {
 
@@ -24,12 +26,12 @@ public class CycleData {
     private int periodLength;
 
     // User-provided start date of their most recent period
-    private String lastPeriod;
+    private LocalDate lastPeriod;
 
     public CycleData() {}
 
     // Convenience constructor for creating the initial cycle configuration
-    public CycleData(int cycleLength, int periodLength, String lastPeriod) {
+    public CycleData(int cycleLength, int periodLength, LocalDate lastPeriod) {
         this.cycleLength = cycleLength;
         this.periodLength = periodLength;
         this.lastPeriod = lastPeriod;
@@ -43,7 +45,7 @@ public class CycleData {
         return periodLength;
     }
 
-    public String getLastPeriod() {
+    public LocalDate getLastPeriod() {
         return lastPeriod;
     }
 
@@ -55,7 +57,7 @@ public class CycleData {
         this.periodLength = periodLength;
     }
 
-    public void setLastPeriod(String lastPeriod) {
+    public void setLastPeriod(LocalDate lastPeriod) {
         this.lastPeriod = lastPeriod;
     }
 }

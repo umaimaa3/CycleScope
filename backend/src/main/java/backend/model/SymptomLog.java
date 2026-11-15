@@ -5,6 +5,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
+import java.time.LocalDate;
+
 @Entity
 public class SymptomLog {
 
@@ -15,7 +17,7 @@ public class SymptomLog {
     private Long id;
 
     // Date on which the symptom was recorded
-    private String logDate;
+    private LocalDate logDate;
 
     // Type/name of the symptom recorded by the user
     private String symptom;
@@ -26,7 +28,7 @@ public class SymptomLog {
     public SymptomLog() {}
 
     // Convenience constructor for creating a symptom log with its initial data
-    public SymptomLog(String logDate, String symptom, Integer intensity) {
+    public SymptomLog(LocalDate logDate, String symptom, Integer intensity) {
         this.logDate = logDate;
         this.symptom = symptom;
         this.intensity = intensity;
@@ -36,7 +38,7 @@ public class SymptomLog {
         return id;
     }
 
-    public String getLogDate() {
+    public LocalDate getLogDate() {
         return logDate;
     }
 
@@ -48,7 +50,7 @@ public class SymptomLog {
         return intensity;
     }
 
-    public void setLogDate(String logDate) {
+    public void setLogDate(LocalDate logDate) {
         this.logDate = logDate;
     }
 

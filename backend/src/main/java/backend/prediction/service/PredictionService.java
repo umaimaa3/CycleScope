@@ -55,7 +55,7 @@ public class PredictionService {
         }
 
         // If no confirmed cycle exists yet, use the onboarding date
-        return LocalDate.parse(cycleData.getLastPeriod());
+        return cycleData.getLastPeriod();
     }
 
     // Gets the cycle length used for the prediction

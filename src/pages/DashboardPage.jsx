@@ -5,6 +5,7 @@ import { phaseInfo } from "../data/phaseInfo";
 import { Link } from "react-router-dom";
 import { getCycleData } from "../services/cycleService";
 import { getPrediction } from "../services/predictionService";
+import { toIsoDate } from "../utils/dateUtils";
 import {
   getSymptomLogs,
   addSymptomLog,
@@ -64,7 +65,7 @@ function DashboardPage() {
     return `${month}/${day}/${year}`;
   }
 
-  const todayKey = new Date().toDateString();
+  const todayKey = toIsoDate(new Date());
 
   const todaysSymptoms = symptomLogs.filter(
     (log) => log.logDate === todayKey

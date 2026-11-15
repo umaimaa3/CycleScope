@@ -55,7 +55,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `src/test/resources/application.properties` replaces the main configuration during tests.
 - [x] Introduce Flyway migrations, baselining the existing development schema.
   - `V1__baseline.sql` reproduces the pre-Flyway schema. The development database was backed up to `C:\Users\umaim\cyclescope-backups\cyclescope-2026-11-14-pre-flyway.dump` and then baselined at version 1 without running V1; its data is unchanged. The test database is built by running V1. `ddl-auto` is now `validate` in both configurations.
-- [ ] Store `SymptomLog`, `CalendarEvent`, and `CycleData.lastPeriod` dates as `LocalDate` instead of strings, with a migration that converts existing rows.
+- [x] Store `SymptomLog`, `CalendarEvent`, and `CycleData.lastPeriod` dates as `LocalDate` instead of strings, with a migration that converts existing rows.
+  - `V2__convert_string_dates_to_date.sql` converted all 5 development rows correctly after a backup (`cyclescope-2026-11-14-pre-v2.dump`). The API now sends and returns symptom and calendar event dates as `YYYY-MM-DD`, and the Dashboard and Calendar pages were updated to match.
 - [ ] Add consistent request validation and error responses (400/404 instead of 500).
 - [ ] Validate request data and date handling.
   - Period-start validation is implemented: missing dates, and dates on or before the latest recorded start, are rejected. The rejection is covered by service-level unit tests. The endpoint's HTTP 400 response is not yet tested. Period-end validation and future-dated starts are not yet handled.

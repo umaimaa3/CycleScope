@@ -52,7 +52,7 @@ class PredictionServiceTest {
     }
 
     // Stubs the onboarding configuration, which is always loaded
-    private void givenCycleData(String lastPeriod) {
+    private void givenCycleData(LocalDate lastPeriod) {
         when(cycleService.getCycleData())
                 .thenReturn(new CycleData(28, 5, lastPeriod));
     }
@@ -74,7 +74,7 @@ class PredictionServiceTest {
 
         // Onboarding date differs from the active cycle start,
         // so the result shows which one was used
-        givenCycleData("2026-09-01");
+        givenCycleData(LocalDate.of(2026, 9, 1));
         givenActiveCycleStartingOn(LocalDate.of(2026, 10, 1));
         givenPredictedLengths(30, 6);
 
@@ -92,7 +92,7 @@ class PredictionServiceTest {
     @Test
     void usesOnboardingDateWhenNoActiveCycleExists() {
 
-        givenCycleData("2026-10-05");
+        givenCycleData(LocalDate.of(2026, 10, 5));
         when(cycleHistoryService.getCurrentCycle()).thenReturn(Optional.empty());
         givenPredictedLengths(28, 5);
 
@@ -105,7 +105,7 @@ class PredictionServiceTest {
     @Test
     void cycleStartDateIsCycleDayOne() {
 
-        givenCycleData("2026-09-01");
+        givenCycleData(LocalDate.of(2026, 9, 1));
         givenActiveCycleStartingOn(TODAY);
         givenPredictedLengths(28, 5);
 
@@ -120,7 +120,7 @@ class PredictionServiceTest {
     void lateCycleDayKeepsIncreasingWithoutWrapping() {
 
         // 39 days after the start of a 28-day cycle
-        givenCycleData("2026-08-01");
+        givenCycleData(LocalDate.of(2026, 8, 1));
         givenActiveCycleStartingOn(LocalDate.of(2026, 9, 1));
         givenPredictedLengths(28, 5);
 

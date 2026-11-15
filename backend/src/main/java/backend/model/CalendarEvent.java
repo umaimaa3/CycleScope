@@ -5,6 +5,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
+import java.time.LocalDate;
+
 @Entity
 public class CalendarEvent {
 
@@ -15,7 +17,7 @@ public class CalendarEvent {
     private Long id;
 
     // Stores the date associated with the calendar event
-    private String eventDate;
+    private LocalDate eventDate;
 
     // Stores the text/content displayed for the calendar event
     private String eventText;
@@ -24,7 +26,7 @@ public class CalendarEvent {
     public CalendarEvent() {}
 
     // Convenience constructor for creating a new calendar event with its initial data
-    public CalendarEvent(String eventDate, String eventText) {
+    public CalendarEvent(LocalDate eventDate, String eventText) {
         this.eventDate = eventDate;
         this.eventText = eventText;
     }
@@ -33,7 +35,7 @@ public class CalendarEvent {
         return id;
     }
 
-    public String getEventDate() {
+    public LocalDate getEventDate() {
         return eventDate;
     }
 
@@ -41,7 +43,7 @@ public class CalendarEvent {
         return eventText;
     }
 
-    public void setEventDate(String eventDate) {
+    public void setEventDate(LocalDate eventDate) {
         this.eventDate = eventDate;
     }
 

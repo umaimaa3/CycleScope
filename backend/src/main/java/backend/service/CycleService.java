@@ -28,7 +28,7 @@ public class CycleService {
         return cycleRepository.findAll()
                 .stream()
                 .findFirst()
-                .orElse(new CycleData(28, 5, LocalDate.now(clock).toString()));
+                .orElse(new CycleData(28, 5, LocalDate.now(clock)));
     }
 
     // Validates and saves the user's cycle configuration

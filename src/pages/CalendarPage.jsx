@@ -1,4 +1,5 @@
 import { getPhaseForDate } from "../utils/phaseUtils";
+import { toIsoDate } from "../utils/dateUtils";
 import { phaseInfo } from "../data/phaseInfo";
 import { useState, useEffect } from "react";
 import {
@@ -68,14 +69,14 @@ function CalendarPage() {
     }
 
     function getEventsForDate(date) {
-        const key = date.toDateString();
+        const key = toIsoDate(date);
         return events.filter((event) => event.eventDate === key);
     }
   
     async function handleAddEvent() {
         if (!newEvent || !selectedDate) return;
 
-        const key = selectedDate.toDateString();
+        const key = toIsoDate(selectedDate);
 
         const savedEvent = await addCalendarEvent(key, newEvent);
 

@@ -86,7 +86,7 @@ class HistoricalStatisticsServiceTest {
 
     private void givenFallbackCycleData() {
         when(cycleService.getCycleData()).thenReturn(
-                new CycleData(FALLBACK_CYCLE_LENGTH, FALLBACK_PERIOD_LENGTH, "2026-01-01")
+                new CycleData(FALLBACK_CYCLE_LENGTH, FALLBACK_PERIOD_LENGTH, LocalDate.of(2026, 1, 1))
         );
     }
 
