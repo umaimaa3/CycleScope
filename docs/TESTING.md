@@ -272,7 +272,7 @@ Do not mark a test as passed if it was not run.
 - Tests added or updated: `PredictionEngineTest` (23 runs, new), `PredictionServiceTest` (9), `PredictionControllerTest` (1, new), `CycleHistoryServiceTest` (17).
 - Automated tests run: `./mvnw test` — 112 run, 0 failures, 0 errors, 0 skipped.
 - Build result: Backend compiled as part of the test run. Frontend `npm run build` passed (no frontend changes).
-- Manual checks performed: None. The endpoint was not called against the development database.
+- Manual checks performed: On 2026-12-23, started the backend against the development database (Flyway: schema up to date, no migration) and called `GET /api/prediction` once. Its single active cycle started 2026-08-01 with a predicted length of 29, so the response was `GHOST` on actual day 145, with expected date 2026-08-30, threshold 2026-09-14, projected cycle day 29, and projections starting 2026-11-25, 2026-12-24, 2027-01-22, and 2027-02-20. All values match a hand calculation. The cycle record was unchanged afterwards.
 - Known failures: None.
 - Remaining limitations: Service tests use mocked dependencies, so saving the anomaly flag is not verified against the database. The frontend ignores the new fields until Milestone 3. "Today" is the server's date, not the visitor's.
-- Commit identifier: Milestone 2 commits `7e83b6a` through the projections commit.
+- Commit identifier: Milestone 2 commits `7e83b6a` through `4679c60`.
