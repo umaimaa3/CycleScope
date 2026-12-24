@@ -1,10 +1,45 @@
 package backend.prediction.engine;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 // Contains the core calculation logic used by CycleScope's prediction system
 // This class does not access the database or manage application state
 public class PredictionEngine {
+
+    // Days after the expected period date at which a cycle enters GHOST.
+    // A product rule, not a medical definition.
+    public static final int GHOST_EXTENSION_DAYS = 15;
+
+    // Returns true when a number of days since a cycle's start has reached
+    // the Ghost threshold (predicted cycle length plus the Ghost extension).
+    // Used both for the GHOST state (with the days elapsed so far) and for
+    // anomaly marking (with a completed cycle's actual length), so the two
+    // always use the same comparison.
+    public static boolean reachesGhostThreshold(long daysSinceStart, int predictedCycleLength) {
+        return daysSinceStart >= predictedCycleLength + GHOST_EXTENSION_DAYS;
+    }
+
+    // Determines the prediction state of a cycle on a given day.
+    // The expected period date (start + predicted length) is still NORMAL;
+    // the cycle counts as late from the following day.
+    public static PredictionState determinePredictionState(
+            LocalDate referenceStartDate,
+            int predictedCycleLength,
+            LocalDate today) {
+
+        long daysSinceStart = ChronoUnit.DAYS.between(referenceStartDate, today);
+
+        if (reachesGhostThreshold(daysSinceStart, predictedCycleLength)) {
+            return PredictionState.GHOST;
+        }
+
+        if (daysSinceStart > predictedCycleLength) {
+            return PredictionState.EXTENDED;
+        }
+
+        return PredictionState.NORMAL;
+    }
 
     // Calculates the 0-based cycle-day index from the number of days
     // since the confirmed cycle start.

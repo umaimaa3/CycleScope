@@ -1,0 +1,73 @@
+package backend.prediction.engine;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+// Unit tests for the pure prediction calculations
+class PredictionEngineTest {
+
+    private static final LocalDate START = LocalDate.of(2026, 1, 1);
+
+    // Each boundary from TESTING.md Section 5, for two predicted lengths
+    // so the boundaries are shown to move with the predicted length.
+    // daysSinceStart is the 0-based number of days from the start to today.
+    @ParameterizedTest(name = "P={0}, day index {1} -> {2}")
+    @CsvSource({
+            // P = 28: expected date is day index 28, threshold is 43
+            "28, 0,   NORMAL",
+            "28, 27,  NORMAL",
+            "28, 28,  NORMAL",
+            "28, 29,  EXTENDED",
+            "28, 42,  EXTENDED",
+            "28, 43,  GHOST",
+            "28, 100, GHOST",
+            // P = 35: expected date is day index 35, threshold is 50
+            "35, 0,   NORMAL",
+            "35, 34,  NORMAL",
+            "35, 35,  NORMAL",
+            "35, 36,  EXTENDED",
+            "35, 49,  EXTENDED",
+            "35, 50,  GHOST",
+            "35, 100, GHOST"
+    })
+    void determinesPredictionStateAtEachBoundary(
+            int predictedCycleLength, int daysSinceStart, PredictionState expected) {
+
+        LocalDate today = START.plusDays(daysSinceStart);
+
+        assertEquals(expected,
+                PredictionEngine.determinePredictionState(START, predictedCycleLength, today));
+    }
+
+    // Example from PROJECT_SPEC.md Section 4, using calendar dates:
+    // a 28-day prediction starting Jan 1 is expected on Jan 29,
+    // late from Jan 30, and Ghost from Feb 13
+    @Test
+    void matchesSpecExampleDates() {
+
+        assertEquals(PredictionState.NORMAL,
+                PredictionEngine.determinePredictionState(START, 28, LocalDate.of(2026, 1, 29)));
+        assertEquals(PredictionState.EXTENDED,
+                PredictionEngine.determinePredictionState(START, 28, LocalDate.of(2026, 1, 30)));
+        assertEquals(PredictionState.EXTENDED,
+                PredictionEngine.determinePredictionState(START, 28, LocalDate.of(2026, 2, 12)));
+        assertEquals(PredictionState.GHOST,
+                PredictionEngine.determinePredictionState(START, 28, LocalDate.of(2026, 2, 13)));
+    }
+
+    // The same comparison is used for anomaly marking of completed cycles
+    @Test
+    void ghostThresholdIsReachedAtPredictedLengthPlusExtension() {
+
+        assertFalse(PredictionEngine.reachesGhostThreshold(42, 28));
+        assertTrue(PredictionEngine.reachesGhostThreshold(43, 28));
+        assertTrue(PredictionEngine.reachesGhostThreshold(44, 28));
+    }
+}

@@ -98,14 +98,15 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. `CycleHi
 
 Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the predicted cycle length, and d the days from S to today:
 
-- [ ] Day 0 (d = 0) is `NORMAL`.
-- [ ] The day before the expected date (d = P − 1) is `NORMAL`.
-- [ ] The expected date (d = P) is `NORMAL`.
-- [ ] The day after the expected date (d = P + 1) is `EXTENDED`.
-- [ ] The day before the Ghost threshold (d = P + 14) is `EXTENDED`.
-- [ ] The Ghost threshold (d = P + 15) is `GHOST`.
-- [ ] Days beyond the threshold are `GHOST`.
-- [ ] The boundaries move with P (tested with at least two predicted lengths).
+- [x] Day 0 (d = 0) is `NORMAL`.
+- [x] The day before the expected date (d = P − 1) is `NORMAL`.
+- [x] The expected date (d = P) is `NORMAL`.
+- [x] The day after the expected date (d = P + 1) is `EXTENDED`.
+- [x] The day before the Ghost threshold (d = P + 14) is `EXTENDED`.
+- [x] The Ghost threshold (d = P + 15) is `GHOST`.
+- [x] Days beyond the threshold are `GHOST`.
+- [x] The boundaries move with P (tested with at least two predicted lengths).
+  - The boundaries above are covered by `PredictionEngineTest` for P = 28 and P = 35, at the engine level. Not yet exposed through `PredictionService` or the API.
 - [ ] With no cycle history, the same rules apply from `CycleData.lastPeriod`.
 
 ### Anomaly marking
