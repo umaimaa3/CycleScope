@@ -3,6 +3,7 @@ package backend.prediction.dto;
 import backend.prediction.engine.PredictionState;
 
 import java.time.LocalDate;
+import java.util.List;
 
 // Response DTO containing the calculated cycle information sent to the frontend
 public class CyclePredictionDTO {
@@ -38,13 +39,24 @@ public class CyclePredictionDTO {
     // First date on which the cycle is in the GHOST state
     private LocalDate ghostThresholdDate;
 
+    // 1-based cycle day on the hypothetical Ghost timeline; null outside GHOST.
+    // Kept separate from the actual cycleDay
+    private Integer projectedCycleDay;
+
+    // Phase on the hypothetical Ghost timeline; null outside GHOST
+    private String projectedPhase;
+
+    // Hypothetical future cycles; never stored as cycle history
+    private List<ProjectedCycleDTO> projections;
+
     public CyclePredictionDTO() {
     }
     
     // Creates a prediction response containing all calculated cycle information
     public CyclePredictionDTO(int cycleDayIndex, int cycleDay, String phase, int cycleLength, 
         int periodLength, LocalDate predictedStartDate, LocalDate predictedEndDate,
-        PredictionState predictionState, LocalDate expectedStartDate, LocalDate ghostThresholdDate) {
+        PredictionState predictionState, LocalDate expectedStartDate, LocalDate ghostThresholdDate,
+        Integer projectedCycleDay, String projectedPhase, List<ProjectedCycleDTO> projections) {
 
         this.cycleDayIndex = cycleDayIndex;
         this.cycleDay = cycleDay;
@@ -56,6 +68,9 @@ public class CyclePredictionDTO {
         this.predictionState = predictionState;
         this.expectedStartDate = expectedStartDate;
         this.ghostThresholdDate = ghostThresholdDate;
+        this.projectedCycleDay = projectedCycleDay;
+        this.projectedPhase = projectedPhase;
+        this.projections = projections;
     }
 
     public int getCycleDayIndex() { return cycleDayIndex; }
@@ -68,4 +83,7 @@ public class CyclePredictionDTO {
     public PredictionState getPredictionState() { return predictionState; }
     public LocalDate getExpectedStartDate() { return expectedStartDate; }
     public LocalDate getGhostThresholdDate() { return ghostThresholdDate; }
+    public Integer getProjectedCycleDay() { return projectedCycleDay; }
+    public String getProjectedPhase() { return projectedPhase; }
+    public List<ProjectedCycleDTO> getProjections() { return projections; }
 }

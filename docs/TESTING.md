@@ -119,15 +119,16 @@ Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the pred
 
 ### Projections
 
-- [ ] Every prediction returns 3 future projected cycles, spaced P days apart, with period dates from the predicted period length.
-- [ ] `NORMAL`: the first projected start is the expected date.
-- [ ] `EXTENDED`: the first projected start is today, and moves forward one day per day.
-- [ ] `GHOST`: projected starts are the virtual pivot (S + P) plus multiples of P.
-- [ ] `GHOST`: the projected cycle containing today is included, followed by 3 future cycles; earlier ones are left out.
-- [ ] `GHOST`: the projected cycle day restarts at 1 on each projected start, and the projected phase matches it.
-- [ ] `projectedCycleDay` and `projectedPhase` are null outside `GHOST`.
-- [ ] The actual cycle day and `phase` are unchanged by the prediction state.
-- [ ] Existing DTO fields keep their meaning (`predictedStartDate` stays S + P).
+- [x] Every prediction returns 3 future projected cycles, spaced P days apart, with period dates from the predicted period length.
+- [x] `NORMAL`: the first projected start is the expected date.
+- [x] `EXTENDED`: the first projected start is today, and moves forward one day per day.
+- [x] `GHOST`: projected starts are the virtual pivot (S + P) plus multiples of P.
+- [x] `GHOST`: the projected cycle containing today is included, followed by 3 future cycles; earlier ones are left out.
+- [x] `GHOST`: the projected cycle day restarts at 1 on each projected start, and the projected phase matches it.
+- [x] `projectedCycleDay` and `projectedPhase` are null outside `GHOST`.
+- [x] The actual cycle day and `phase` are unchanged by the prediction state.
+- [x] Existing DTO fields keep their meaning (`predictedStartDate` stays S + P).
+  - Covered by `PredictionEngineTest` (start dates for each state, including the Mar 30 example) and `PredictionServiceTest` (period dates, projected cycle day and phase, null fields). `PredictionControllerTest` checks the JSON shape of `GET /api/prediction`.
 
 ### Ghost behavior
 
@@ -135,7 +136,8 @@ Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the pred
 - [x] The actual cycle remains `ACTIVE`.
 - [x] No fabricated confirmed cycle is inserted.
   - `PredictionServiceTest` verifies that a Ghost prediction calls only `CycleHistoryService.getCurrentCycle()`, with mocked services.
-- [ ] A newly recorded actual start supersedes Ghost projections.
+- [x] A newly recorded actual start supersedes Ghost projections.
+  - Predictions are derived from the active cycle on every request; `PredictionServiceTest` checks that a cycle starting today gives state `NORMAL` and projections from the new start.
 
 Date-dependent tests use a fixed `Clock` rather than the system date.
 
@@ -262,3 +264,15 @@ Do not mark a test as passed if it was not run.
 - Known failures: None.
 - Remaining limitations: Frontend flows (symptom logging, calendar events, cycle setup) have not been tested in a browser since the date-format and validation changes. The frontend does not display backend error messages. The `@Transactional` rollback of period starts is not verified against a database. Creating a symptom or calendar event with an existing `id` overwrites that record (to be closed in Milestone 4). Mockito warns that its self-attaching agent will stop working in a future JDK.
 - Commit identifier: Milestone 1 commits `b0fc195` through the CORS configuration commit.
+
+### Record: Milestone 2 — Prediction States and Ghost Projections
+
+- Milestone: Milestone 2 — Prediction States and Ghost Projections.
+- Expected behavior: The rules in `PROJECT_SPEC.md` Section 4. `GET /api/prediction` returns `predictionState`, `expectedStartDate`, `ghostThresholdDate`, `projectedCycleDay`, `projectedPhase`, and `projections` in addition to the unchanged existing fields. A cycle completed with an actual length of at least the predicted length plus 15 days is flagged as anomalous. Prediction requests make no writes.
+- Tests added or updated: `PredictionEngineTest` (23 runs, new), `PredictionServiceTest` (9), `PredictionControllerTest` (1, new), `CycleHistoryServiceTest` (17).
+- Automated tests run: `./mvnw test` — 112 run, 0 failures, 0 errors, 0 skipped.
+- Build result: Backend compiled as part of the test run. Frontend `npm run build` passed (no frontend changes).
+- Manual checks performed: None. The endpoint was not called against the development database.
+- Known failures: None.
+- Remaining limitations: Service tests use mocked dependencies, so saving the anomaly flag is not verified against the database. The frontend ignores the new fields until Milestone 3. "Today" is the server's date, not the visitor's.
+- Commit identifier: Milestone 2 commits `7e83b6a` through the projections commit.

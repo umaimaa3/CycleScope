@@ -3,6 +3,7 @@ package backend.prediction.service;
 import backend.model.CycleData;
 import backend.model.CycleHistory;
 import backend.prediction.dto.CyclePredictionDTO;
+import backend.prediction.dto.ProjectedCycleDTO;
 import backend.prediction.engine.PredictionState;
 import backend.service.CycleHistoryService;
 import backend.service.CycleService;
@@ -15,9 +16,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -93,6 +96,15 @@ class PredictionServiceTest {
         assertEquals(PredictionState.NORMAL, prediction.getPredictionState());
         assertEquals(LocalDate.of(2026, 10, 31), prediction.getExpectedStartDate());
         assertEquals(LocalDate.of(2026, 11, 15), prediction.getGhostThresholdDate());
+
+        // Three projected cycles 30 days apart, each with a 6-day period
+        assertEquals(List.of(
+                        new ProjectedCycleDTO(LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 5)),
+                        new ProjectedCycleDTO(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 5)),
+                        new ProjectedCycleDTO(LocalDate.of(2026, 12, 30), LocalDate.of(2027, 1, 4))),
+                prediction.getProjections());
+        assertNull(prediction.getProjectedCycleDay());
+        assertNull(prediction.getProjectedPhase());
     }
 
     @Test
@@ -120,6 +132,12 @@ class PredictionServiceTest {
         assertEquals(0, prediction.getCycleDayIndex());
         assertEquals(1, prediction.getCycleDay());
         assertEquals("Menstrual", prediction.getPhase());
+
+        // A newly recorded start replaces any earlier (for example Ghost)
+        // timeline: predictions are recalculated from the new active cycle
+        assertEquals(PredictionState.NORMAL, prediction.getPredictionState());
+        assertEquals(TODAY.plusDays(28), prediction.getProjections().get(0).startDate());
+        assertNull(prediction.getProjectedCycleDay());
     }
 
     @Test
@@ -138,6 +156,13 @@ class PredictionServiceTest {
         assertEquals(PredictionState.EXTENDED, prediction.getPredictionState());
         assertEquals(LocalDate.of(2026, 9, 29), prediction.getExpectedStartDate());
         assertEquals(LocalDate.of(2026, 10, 14), prediction.getGhostThresholdDate());
+
+        // While late, the next projected period starts today
+        assertEquals(3, prediction.getProjections().size());
+        assertEquals(new ProjectedCycleDTO(TODAY, TODAY.plusDays(4)),
+                prediction.getProjections().get(0));
+        assertNull(prediction.getProjectedCycleDay());
+        assertNull(prediction.getProjectedPhase());
     }
 
     @Test
@@ -169,6 +194,32 @@ class PredictionServiceTest {
         assertEquals(44, prediction.getCycleDay());
         assertEquals("Luteal", prediction.getPhase());
         assertEquals(TODAY.minusDays(15), prediction.getPredictedStartDate());
+
+        // The Ghost timeline starts at the virtual pivot, 15 days ago
+        assertEquals(16, prediction.getProjectedCycleDay());
+        assertEquals("Luteal", prediction.getProjectedPhase());
+        assertEquals(4, prediction.getProjections().size());
+        assertEquals(new ProjectedCycleDTO(TODAY.minusDays(15), TODAY.minusDays(11)),
+                prediction.getProjections().get(0));
+        assertEquals(TODAY.plusDays(13), prediction.getProjections().get(1).startDate());
+    }
+
+    @Test
+    void projectedCycleDayRestartsOnEachProjectedStart() {
+
+        // 56 days after the start of a 28-day cycle: the pivot was 28 days
+        // ago, so a new projected Ghost cycle starts today
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        givenActiveCycleStartingOn(TODAY.minusDays(56));
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(57, prediction.getCycleDay());
+        assertEquals("Luteal", prediction.getPhase());
+        assertEquals(1, prediction.getProjectedCycleDay());
+        assertEquals("Menstrual", prediction.getProjectedPhase());
+        assertEquals(TODAY, prediction.getProjections().get(0).startDate());
     }
 
     @Test

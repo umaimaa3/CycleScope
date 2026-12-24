@@ -83,15 +83,20 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `PredictionServiceTest` verifies that a Ghost prediction only reads the current cycle from `CycleHistoryService`, with mocked services. There is no HTTP-level test of `GET /api/prediction` yet.
 
 ### Ghost and ripple projections
-- [ ] Implement the projection data model and the new `CyclePredictionDTO` fields.
-- [ ] Return 3 future projected cycles in every state, with the `EXTENDED` projection moving forward daily.
-- [ ] Calculate the virtual pivot from actual start plus predicted length.
-- [ ] Generate hypothetical future cycle starts and period dates.
-- [ ] Calculate projected cycle days and phases.
-- [ ] Keep actual elapsed cycle day separate from projected cycle day.
-- [ ] Support multiple future projections.
-- [ ] Keep projections out of confirmed cycle history.
-- [ ] Verify that a newly recorded actual start supersedes projections.
+- [x] Implement the projection data model and the new `CyclePredictionDTO` fields.
+  - `ProjectedCycleDTO` (`startDate`, `periodEndDate`); `CyclePredictionDTO` adds `projectedCycleDay`, `projectedPhase`, and `projections`. `PredictionControllerTest` checks the JSON shape.
+- [x] Return 3 future projected cycles in every state, with the `EXTENDED` projection moving forward daily.
+- [x] Calculate the virtual pivot from actual start plus predicted length.
+- [x] Generate hypothetical future cycle starts and period dates.
+  - `PredictionEngine.calculateProjectedStartDates`; period end dates use the predicted period length.
+- [x] Calculate projected cycle days and phases.
+  - In `GHOST` only, from the projected cycle containing today (`PredictionEngine.calculateGhostCycleStartDate`).
+- [x] Keep actual elapsed cycle day separate from projected cycle day.
+- [x] Support multiple future projections.
+- [x] Keep projections out of confirmed cycle history.
+  - Projections are calculated on each request; prediction requests only read the current cycle.
+- [x] Verify that a newly recorded actual start supersedes projections.
+  - Predictions are recalculated from the active cycle on every request; `PredictionServiceTest` checks that a cycle starting today gives a fresh `NORMAL` timeline.
 
 ## Milestone 3 — Cycle Frontend and Calendar
 

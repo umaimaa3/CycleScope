@@ -1,6 +1,7 @@
 package backend.prediction.service;
 
 import backend.prediction.dto.CyclePredictionDTO;
+import backend.prediction.dto.ProjectedCycleDTO;
 import backend.prediction.engine.PredictionEngine;
 import backend.prediction.engine.PredictionState;
 import backend.service.CycleHistoryService;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 // Service responsible for orchestrating the prediction workflow:
@@ -126,6 +128,45 @@ public class PredictionService {
                         predictedCycleLength
                 );
 
+        // Projected future cycles, each with its projected period dates
+        List<ProjectedCycleDTO> projections =
+                PredictionEngine.calculateProjectedStartDates(
+                                referenceDate,
+                                predictedCycleLength,
+                                today)
+                        .stream()
+                        .map(startDate -> new ProjectedCycleDTO(
+                                startDate,
+                                calculatePredictedEndDate(startDate, predictedPeriodLength)))
+                        .toList();
+
+        // In GHOST, the cycle day and phase on the hypothetical timeline,
+        // calculated from the projected cycle that contains today
+        Integer projectedCycleDay = null;
+        String projectedPhase = null;
+
+        if (predictionState == PredictionState.GHOST) {
+
+            LocalDate ghostCycleStart =
+                    PredictionEngine.calculateGhostCycleStartDate(
+                            referenceDate,
+                            predictedCycleLength,
+                            today
+                    );
+
+            int projectedCycleDayIndex =
+                    (int) ChronoUnit.DAYS.between(ghostCycleStart, today);
+
+            projectedCycleDay = projectedCycleDayIndex + 1;
+
+            projectedPhase =
+                    PredictionEngine.calculatePhase(
+                            projectedCycleDayIndex,
+                            predictedPeriodLength,
+                            predictedCycleLength
+                    );
+        }
+
         // Return the dynamically calculated prediction
         return new CyclePredictionDTO(
                 cycleDayIndex,
@@ -137,7 +178,10 @@ public class PredictionService {
                 predictedEndDate,
                 predictionState,
                 predictedStartDate,
-                ghostThresholdDate
+                ghostThresholdDate,
+                projectedCycleDay,
+                projectedPhase,
+                projections
         );
     }
 

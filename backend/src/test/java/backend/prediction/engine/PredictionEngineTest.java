@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -67,6 +68,70 @@ class PredictionEngineTest {
 
         assertEquals(LocalDate.of(2026, 2, 13),
                 PredictionEngine.calculateGhostThresholdDate(START, 28));
+    }
+
+    // Projections, with a 28-day prediction starting Jan 1:
+    // expected date Jan 29, Ghost threshold Feb 13, virtual pivot Jan 29
+
+    private static List<LocalDate> projectedStartsOn(LocalDate today) {
+        return PredictionEngine.calculateProjectedStartDates(START, 28, today);
+    }
+
+    private static LocalDate date(int month, int day) {
+        return LocalDate.of(2026, month, day);
+    }
+
+    @Test
+    void normalProjectsThreeCyclesFromTheExpectedDate() {
+
+        assertEquals(List.of(date(1, 29), date(2, 26), date(3, 26)),
+                projectedStartsOn(date(1, 10)));
+    }
+
+    @Test
+    void normalOnTheExpectedDateProjectsFromToday() {
+
+        assertEquals(List.of(date(1, 29), date(2, 26), date(3, 26)),
+                projectedStartsOn(date(1, 29)));
+    }
+
+    @Test
+    void extendedProjectionMovesForwardOneDayAtATime() {
+
+        assertEquals(List.of(date(1, 30), date(2, 27), date(3, 27)),
+                projectedStartsOn(date(1, 30)));
+        assertEquals(List.of(date(1, 31), date(2, 28), date(3, 28)),
+                projectedStartsOn(date(1, 31)));
+
+        // Last EXTENDED day
+        assertEquals(List.of(date(2, 12), date(3, 12), date(4, 9)),
+                projectedStartsOn(date(2, 12)));
+    }
+
+    @Test
+    void ghostProjectsFromTheVirtualPivotOnTheThresholdDate() {
+
+        // The pivot cycle contains today, followed by 3 future cycles
+        assertEquals(List.of(date(1, 29), date(2, 26), date(3, 26), date(4, 23)),
+                projectedStartsOn(date(2, 13)));
+    }
+
+    @Test
+    void ghostLeavesOutEarlierProjectedCycles() {
+
+        // Example from the Milestone 2 discussion: on Mar 30, the projected
+        // cycles starting Jan 29 and Feb 26 are left out
+        assertEquals(List.of(date(3, 26), date(4, 23), date(5, 21), date(6, 18)),
+                projectedStartsOn(date(3, 30)));
+    }
+
+    @Test
+    void ghostCycleContainingTodayChangesOnEachProjectedStart() {
+
+        assertEquals(date(1, 29),
+                PredictionEngine.calculateGhostCycleStartDate(START, 28, date(2, 25)));
+        assertEquals(date(2, 26),
+                PredictionEngine.calculateGhostCycleStartDate(START, 28, date(2, 26)));
     }
 
     // The same comparison is used for anomaly marking of completed cycles

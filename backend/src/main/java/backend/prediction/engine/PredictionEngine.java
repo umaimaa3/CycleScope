@@ -2,10 +2,15 @@ package backend.prediction.engine;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 // Contains the core calculation logic used by CycleScope's prediction system
 // This class does not access the database or manage application state
 public class PredictionEngine {
+
+    // Number of future projected cycles returned with every prediction
+    public static final int FUTURE_PROJECTION_COUNT = 3;
 
     // Days after the expected period date at which a cycle enters GHOST.
     // A product rule, not a medical definition.
@@ -45,6 +50,58 @@ public class PredictionEngine {
         }
 
         return PredictionState.NORMAL;
+    }
+
+    // Calculates the start of the projected Ghost cycle that contains today.
+    // The Ghost timeline begins at the virtual pivot (start + predicted length)
+    // and repeats every predicted cycle length. Only meaningful in GHOST,
+    // when today is at least 15 days after the pivot.
+    public static LocalDate calculateGhostCycleStartDate(
+            LocalDate referenceStartDate,
+            int predictedCycleLength,
+            LocalDate today) {
+
+        LocalDate virtualPivot = calculateNextPeriod(referenceStartDate, predictedCycleLength);
+
+        long daysSincePivot = ChronoUnit.DAYS.between(virtualPivot, today);
+        long completedGhostCycles = daysSincePivot / predictedCycleLength;
+
+        return virtualPivot.plusDays(completedGhostCycles * predictedCycleLength);
+    }
+
+    // Calculates the start dates of the projected cycles returned with a prediction:
+    // - NORMAL: the expected date, then every predicted cycle length (3 cycles)
+    // - EXTENDED: today, so the projection moves forward one day at a time
+    //   while the period is late, then every predicted cycle length (3 cycles)
+    // - GHOST: the projected Ghost cycle containing today, followed by the
+    //   next 3 projected cycles (4 cycles)
+    public static List<LocalDate> calculateProjectedStartDates(
+            LocalDate referenceStartDate,
+            int predictedCycleLength,
+            LocalDate today) {
+
+        PredictionState state =
+                determinePredictionState(referenceStartDate, predictedCycleLength, today);
+
+        LocalDate firstStart;
+        int count = FUTURE_PROJECTION_COUNT;
+
+        switch (state) {
+            case NORMAL -> firstStart = calculateNextPeriod(referenceStartDate, predictedCycleLength);
+            case EXTENDED -> firstStart = today;
+            default -> {
+                firstStart = calculateGhostCycleStartDate(referenceStartDate, predictedCycleLength, today);
+                count++;
+            }
+        }
+
+        List<LocalDate> startDates = new ArrayList<>();
+
+        for (int i = 0; i < count; i++) {
+            startDates.add(firstStart.plusDays((long) i * predictedCycleLength));
+        }
+
+        return startDates;
     }
 
     // Calculates the 0-based cycle-day index from the number of days
