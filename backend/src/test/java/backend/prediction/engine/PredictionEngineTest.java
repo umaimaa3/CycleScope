@@ -62,6 +62,13 @@ class PredictionEngineTest {
                 PredictionEngine.determinePredictionState(START, 28, LocalDate.of(2026, 2, 13)));
     }
 
+    @Test
+    void ghostThresholdDateIsExpectedDatePlusExtension() {
+
+        assertEquals(LocalDate.of(2026, 2, 13),
+                PredictionEngine.calculateGhostThresholdDate(START, 28));
+    }
+
     // The same comparison is used for anomaly marking of completed cycles
     @Test
     void ghostThresholdIsReachedAtPredictedLengthPlusExtension() {

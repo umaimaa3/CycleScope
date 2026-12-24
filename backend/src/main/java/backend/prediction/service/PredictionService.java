@@ -2,6 +2,7 @@ package backend.prediction.service;
 
 import backend.prediction.dto.CyclePredictionDTO;
 import backend.prediction.engine.PredictionEngine;
+import backend.prediction.engine.PredictionState;
 import backend.service.CycleHistoryService;
 import backend.service.HistoricalStatisticsService;
 import backend.service.CycleService;
@@ -103,11 +104,25 @@ public class PredictionService {
         // Convert the internal 0-based day into a user-facing 1-based day
         int cycleDay = cycleDayIndex + 1;
 
-        // Determine the current cycle phase
+        // Determine the current cycle phase from the actual cycle day
         String phase =
                 PredictionEngine.calculatePhase(
                         cycleDayIndex,
                         predictedPeriodLength,
+                        predictedCycleLength
+                );
+
+        // Determine whether the cycle is on time, late, or past the Ghost threshold
+        PredictionState predictionState =
+                PredictionEngine.determinePredictionState(
+                        referenceDate,
+                        predictedCycleLength,
+                        today
+                );
+
+        LocalDate ghostThresholdDate =
+                PredictionEngine.calculateGhostThresholdDate(
+                        referenceDate,
                         predictedCycleLength
                 );
 
@@ -119,7 +134,10 @@ public class PredictionService {
                 predictedCycleLength,
                 predictedPeriodLength,
                 predictedStartDate,
-                predictedEndDate
+                predictedEndDate,
+                predictionState,
+                predictedStartDate,
+                ghostThresholdDate
         );
     }
 

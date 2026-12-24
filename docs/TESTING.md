@@ -107,7 +107,8 @@ Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the pred
 - [x] Days beyond the threshold are `GHOST`.
 - [x] The boundaries move with P (tested with at least two predicted lengths).
   - The boundaries above are covered by `PredictionEngineTest` for P = 28 and P = 35, at the engine level. Not yet exposed through `PredictionService` or the API.
-- [ ] With no cycle history, the same rules apply from `CycleData.lastPeriod`.
+- [x] With no cycle history, the same rules apply from `CycleData.lastPeriod`.
+  - `PredictionServiceTest` also covers the expected date, `EXTENDED`, and the Ghost threshold through `PredictionService`.
 
 ### Anomaly marking
 
@@ -130,9 +131,10 @@ Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the pred
 
 ### Ghost behavior
 
-- [ ] Prediction requests perform no database writes, including in Ghost mode.
-- [ ] The actual cycle remains `ACTIVE`.
-- [ ] No fabricated confirmed cycle is inserted.
+- [x] Prediction requests perform no database writes, including in Ghost mode.
+- [x] The actual cycle remains `ACTIVE`.
+- [x] No fabricated confirmed cycle is inserted.
+  - `PredictionServiceTest` verifies that a Ghost prediction calls only `CycleHistoryService.getCurrentCycle()`, with mocked services.
 - [ ] A newly recorded actual start supersedes Ghost projections.
 
 Date-dependent tests use a fixed `Clock` rather than the system date.

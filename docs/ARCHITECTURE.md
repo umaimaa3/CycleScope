@@ -22,7 +22,7 @@ Verified by inspecting the code on 2026-11-10. These describe the current state,
 - The Dashboard displays `CycleData.lastPeriod` as the last period start, while the prediction uses the active `CycleHistory` start when one exists.
 - `PhaseTimeline` repeats the ovulation-day calculation without the backend's minimum of day 10.
 - There is no frontend for recording period starts or ends. `CycleHistoryController` is the only controller without `@CrossOrigin`.
-- Prediction states (`NORMAL`, `EXTENDED`, `GHOST`) are calculated by `PredictionEngine` but not yet returned by the prediction API. Projections are not implemented.
+- Projections and the projected cycle day and phase are not implemented. Prediction states are implemented.
 - There is no task, energy, or planner code.
 - The frontend API URLs are hardcoded to `http://localhost:8080`. Allowed CORS origins are configurable (Section 11).
 - The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
@@ -95,7 +95,7 @@ A prediction DTO may expose both actual information and hypothetical projections
 
 Prediction state is derived on each request and is never stored. Anomaly flags are written only when a cycle is completed (see `PROJECT_SPEC.md` Section 4), so prediction requests remain read-only.
 
-**Status: decided, not implemented (Milestone 2).** The state rules, projections, and new `CyclePredictionDTO` fields are specified in `PROJECT_SPEC.md` Section 4. The division of work:
+**Status: decided, partly implemented (Milestone 2).** Prediction state and anomaly marking are implemented; projections are not. The state rules, projections, and new `CyclePredictionDTO` fields are specified in `PROJECT_SPEC.md` Section 4. The division of work:
 
 - `PredictionEngine` calculates the prediction state, the Ghost threshold comparison, projected cycles, and the projected cycle day and phase from supplied inputs, including today's date. The same threshold function is used for the `GHOST` state and for anomaly marking.
 - `PredictionService` gathers the inputs and builds the DTO. It performs no writes.

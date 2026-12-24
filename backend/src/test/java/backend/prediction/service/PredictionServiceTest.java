@@ -3,6 +3,7 @@ package backend.prediction.service;
 import backend.model.CycleData;
 import backend.model.CycleHistory;
 import backend.prediction.dto.CyclePredictionDTO;
+import backend.prediction.engine.PredictionState;
 import backend.service.CycleHistoryService;
 import backend.service.CycleService;
 import backend.service.HistoricalStatisticsService;
@@ -17,6 +18,8 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 // Unit tests for the prediction workflow, using mocked services and a
@@ -87,6 +90,9 @@ class PredictionServiceTest {
         assertEquals(6, prediction.getPeriodLength());
         assertEquals(LocalDate.of(2026, 10, 31), prediction.getPredictedStartDate());
         assertEquals(LocalDate.of(2026, 11, 5), prediction.getPredictedEndDate());
+        assertEquals(PredictionState.NORMAL, prediction.getPredictionState());
+        assertEquals(LocalDate.of(2026, 10, 31), prediction.getExpectedStartDate());
+        assertEquals(LocalDate.of(2026, 11, 15), prediction.getGhostThresholdDate());
     }
 
     @Test
@@ -129,5 +135,67 @@ class PredictionServiceTest {
         assertEquals(40, prediction.getCycleDay());
         assertEquals("Luteal", prediction.getPhase());
         assertEquals(LocalDate.of(2026, 9, 29), prediction.getPredictedStartDate());
+        assertEquals(PredictionState.EXTENDED, prediction.getPredictionState());
+        assertEquals(LocalDate.of(2026, 9, 29), prediction.getExpectedStartDate());
+        assertEquals(LocalDate.of(2026, 10, 14), prediction.getGhostThresholdDate());
+    }
+
+    @Test
+    void expectedDateItselfIsNormal() {
+
+        // 28 days after the start of a 28-day cycle: the period is due today
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        givenActiveCycleStartingOn(TODAY.minusDays(28));
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(TODAY, prediction.getExpectedStartDate());
+        assertEquals(PredictionState.NORMAL, prediction.getPredictionState());
+    }
+
+    @Test
+    void cycleIsGhostOnTheThresholdDateAndKeepsActualDayAndPhase() {
+
+        // 43 days after the start of a 28-day cycle: the Ghost threshold
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        givenActiveCycleStartingOn(TODAY.minusDays(43));
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(PredictionState.GHOST, prediction.getPredictionState());
+        assertEquals(TODAY, prediction.getGhostThresholdDate());
+        assertEquals(44, prediction.getCycleDay());
+        assertEquals("Luteal", prediction.getPhase());
+        assertEquals(TODAY.minusDays(15), prediction.getPredictedStartDate());
+    }
+
+    @Test
+    void stateRulesApplyToOnboardingDateWhenNoActiveCycleExists() {
+
+        // An onboarding date 50 days ago, with no cycle history
+        givenCycleData(TODAY.minusDays(50));
+        when(cycleHistoryService.getCurrentCycle()).thenReturn(Optional.empty());
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(PredictionState.GHOST, prediction.getPredictionState());
+        assertEquals(TODAY.minusDays(22), prediction.getExpectedStartDate());
+    }
+
+    @Test
+    void predictionOnlyReadsCycleHistory() {
+
+        // Even in GHOST, generating a prediction must not change any cycle
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        givenActiveCycleStartingOn(TODAY.minusDays(60));
+        givenPredictedLengths(28, 5);
+
+        predictionService().generateNextPrediction();
+
+        verify(cycleHistoryService).getCurrentCycle();
+        verifyNoMoreInteractions(cycleHistoryService);
     }
 }

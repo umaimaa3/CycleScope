@@ -20,6 +20,12 @@ public class PredictionEngine {
         return daysSinceStart >= predictedCycleLength + GHOST_EXTENSION_DAYS;
     }
 
+    // Calculates the first date on which a cycle is in the GHOST state:
+    // the expected period date plus the Ghost extension
+    public static LocalDate calculateGhostThresholdDate(LocalDate referenceStartDate, int predictedCycleLength) {
+        return referenceStartDate.plusDays(predictedCycleLength + GHOST_EXTENSION_DAYS);
+    }
+
     // Determines the prediction state of a cycle on a given day.
     // The expected period date (start + predicted length) is still NORMAL;
     // the cycle counts as late from the following day.

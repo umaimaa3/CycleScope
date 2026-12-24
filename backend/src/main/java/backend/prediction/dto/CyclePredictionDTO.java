@@ -1,5 +1,7 @@
 package backend.prediction.dto;
 
+import backend.prediction.engine.PredictionState;
+
 import java.time.LocalDate;
 
 // Response DTO containing the calculated cycle information sent to the frontend
@@ -26,12 +28,23 @@ public class CyclePredictionDTO {
     // Predicted date when the next period will end
     private LocalDate predictedEndDate;
 
+    // NORMAL, EXTENDED, or GHOST; derived on every request and never stored
+    private PredictionState predictionState;
+
+    // Cycle start plus predicted cycle length. Same date as predictedStartDate;
+    // it stays fixed even after it has passed
+    private LocalDate expectedStartDate;
+
+    // First date on which the cycle is in the GHOST state
+    private LocalDate ghostThresholdDate;
+
     public CyclePredictionDTO() {
     }
     
     // Creates a prediction response containing all calculated cycle information
     public CyclePredictionDTO(int cycleDayIndex, int cycleDay, String phase, int cycleLength, 
-        int periodLength, LocalDate predictedStartDate, LocalDate predictedEndDate) {
+        int periodLength, LocalDate predictedStartDate, LocalDate predictedEndDate,
+        PredictionState predictionState, LocalDate expectedStartDate, LocalDate ghostThresholdDate) {
 
         this.cycleDayIndex = cycleDayIndex;
         this.cycleDay = cycleDay;
@@ -40,6 +53,9 @@ public class CyclePredictionDTO {
         this.periodLength = periodLength;
         this.predictedStartDate = predictedStartDate;
         this.predictedEndDate = predictedEndDate;
+        this.predictionState = predictionState;
+        this.expectedStartDate = expectedStartDate;
+        this.ghostThresholdDate = ghostThresholdDate;
     }
 
     public int getCycleDayIndex() { return cycleDayIndex; }
@@ -49,4 +65,7 @@ public class CyclePredictionDTO {
     public int getPeriodLength() { return periodLength; }
     public LocalDate getPredictedStartDate() { return predictedStartDate; }
     public LocalDate getPredictedEndDate() { return predictedEndDate; }
+    public PredictionState getPredictionState() { return predictionState; }
+    public LocalDate getExpectedStartDate() { return expectedStartDate; }
+    public LocalDate getGhostThresholdDate() { return ghostThresholdDate; }
 }

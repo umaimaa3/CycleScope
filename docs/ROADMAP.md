@@ -69,14 +69,18 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 ### Prediction state
 - [x] Finalize prediction-state boundary rules.
   - Decided on 2026-12-23 (`PROJECT_SPEC.md` Section 4): `NORMAL` through the expected date, `EXTENDED` from the next day, `GHOST` from the expected date plus 15 days. Projections, DTO fields, and anomaly timing were decided at the same time.
-- [ ] Implement `NORMAL`, `EXTENDED`, and `GHOST`.
-- [ ] Keep prediction state separate from `CycleStatus`.
-- [ ] Implement the predicted-length-plus-15-day threshold.
-- [ ] Test the exact date boundaries (`TESTING.md` Section 5).
+- [x] Implement `NORMAL`, `EXTENDED`, and `GHOST`.
+  - `PredictionEngine.determinePredictionState` calculates the state; `GET /api/prediction` returns it as `predictionState`, with `expectedStartDate` and `ghostThresholdDate`.
+- [x] Keep prediction state separate from `CycleStatus`.
+  - `PredictionState` is a separate enum that is never stored.
+- [x] Implement the predicted-length-plus-15-day threshold.
+  - `PredictionEngine.GHOST_EXTENSION_DAYS`.
+- [x] Test the exact date boundaries (`TESTING.md` Section 5).
 - [x] Mark a cycle anomalous when it is completed with an actual length of at least the predicted length plus 15 days.
   - `CycleHistoryService.recordPeriodStart` reads the predicted length before completing the active cycle and uses `PredictionEngine.reachesGhostThreshold`, the same comparison as the `GHOST` state. The unused `markCurrentCycleAsAnomaly()` was removed. Covered by `CycleHistoryServiceTest` with a mocked repository; not yet verified against the database.
-- [ ] Verify that prediction requests perform no database writes.
-- [ ] Verify that entering Ghost mode does not change actual lifecycle state.
+- [x] Verify that prediction requests perform no database writes.
+- [x] Verify that entering Ghost mode does not change actual lifecycle state.
+  - `PredictionServiceTest` verifies that a Ghost prediction only reads the current cycle from `CycleHistoryService`, with mocked services. There is no HTTP-level test of `GET /api/prediction` yet.
 
 ### Ghost and ripple projections
 - [ ] Implement the projection data model and the new `CyclePredictionDTO` fields.
