@@ -7,20 +7,23 @@
 - **Completed Cycle:** A confirmed cycle whose successor has started, allowing its actual cycle length to be calculated.
 - **Future Prediction:** A dynamically calculated estimate of a future period. It is not stored as a `CycleHistory` record.
 - **Ghost Projection:** A hypothetical timeline used when a cycle extends beyond the app's defined threshold. It does not represent a confirmed biological event and is never persisted as actual cycle history.
-- **Anomalous Cycle:** A cycle excluded from historical prediction statistics under the app's anomaly-handling rules. A cycle is marked anomalous when it is completed with an actual cycle length that reached the Ghost threshold, using the same boundary rule as the `GHOST` state. It remains part of confirmed history.
+- **Anomalous Cycle:** A cycle excluded from historical prediction statistics under the app's anomaly-handling rules. A cycle is marked anomalous when it is completed with an actual cycle length of at least the predicted cycle length plus 15 days, the same comparison as the `GHOST` state. It remains part of confirmed history.
 
 ## Prediction Behavior
 
-- **Prediction State:** The derived status of the active cycle relative to its expected period date: `NORMAL`, `EXTENDED`, or `GHOST`. It is calculated on each request, never stored, and separate from `CycleStatus`.
-- **NORMAL:** The prediction state before the expected period date.
-- **EXTENDED:** The prediction state beginning on the expected period date and continuing until the Ghost threshold.
-- **GHOST:** The prediction state after the configured threshold has been crossed.
-- **Virtual Pivot:** The projected boundary at the active cycle's start date plus its predicted cycle length. Ghost projections are calculated relative to this boundary.
+- **Prediction State:** The derived status of the active cycle relative to its expected period date: `NORMAL`, `EXTENDED`, or `GHOST`. It is calculated on each request, never stored, and separate from `CycleStatus`. Exact rules are in `PROJECT_SPEC.md` Section 4.
+- **Expected Period Date:** The active cycle's start date plus its predicted cycle length.
+- **Ghost Threshold:** The expected period date plus 15 days; the first date in the `GHOST` state.
+- **NORMAL:** The prediction state up to and including the expected period date.
+- **EXTENDED:** The prediction state from the day after the expected period date until the day before the Ghost threshold.
+- **GHOST:** The prediction state from the Ghost threshold onwards.
+- **Virtual Pivot:** The expected period date, used as the start of the hypothetical timeline in the `GHOST` state. Ghost projections are calculated relative to this boundary.
+- **Projected Cycle:** A hypothetical future cycle returned with a prediction, with a projected start date and projected period dates. Never stored.
 - **Ripple Effect:** The recalculation of subsequent projected dates when a newly confirmed period start differs from the previous prediction.
 - **Extended Cycle:** An active cycle in the `EXTENDED` state: the period is late, but the Ghost threshold has not been reached.
 - **Ghost Cycle:** An active cycle in the `GHOST` state, for which Ghost projections are shown.
 - **Actual Cycle Day:** The 1-based number of days since the active cycle's confirmed start. It keeps increasing when a cycle is late and never wraps.
-- **Projected Cycle Day:** The cycle day on a hypothetical timeline calculated from the virtual pivot. Kept separate from the actual cycle day.
+- **Projected Cycle Day:** The 1-based cycle day within the projected cycle that contains today, on the hypothetical timeline calculated from the virtual pivot. It restarts at 1 with each projected cycle. Only calculated in the `GHOST` state, and kept separate from the actual cycle day.
 
 ## Demo
 

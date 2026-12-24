@@ -96,24 +96,41 @@ Covered by `HistoricalStatisticsServiceTest` using a mocked repository. `CycleHi
 
 ### State boundaries
 
-- [ ] Before the expected date, state is `NORMAL`.
-- [ ] At the expected date, state follows the documented boundary rule.
-- [ ] Within the extension window, state is `EXTENDED`.
-- [ ] At and beyond the Ghost threshold, state follows the documented boundary rule.
-- [ ] The threshold uses the predicted cycle length and configured extension.
-- [ ] Boundary dates are tested explicitly.
+Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the predicted cycle length, and d the days from S to today:
+
+- [ ] Day 0 (d = 0) is `NORMAL`.
+- [ ] The day before the expected date (d = P − 1) is `NORMAL`.
+- [ ] The expected date (d = P) is `NORMAL`.
+- [ ] The day after the expected date (d = P + 1) is `EXTENDED`.
+- [ ] The day before the Ghost threshold (d = P + 14) is `EXTENDED`.
+- [ ] The Ghost threshold (d = P + 15) is `GHOST`.
+- [ ] Days beyond the threshold are `GHOST`.
+- [ ] The boundaries move with P (tested with at least two predicted lengths).
+- [ ] With no cycle history, the same rules apply from `CycleData.lastPeriod`.
+
+### Anomaly marking
+
+- [ ] Completing a cycle with an actual length of P + 15 flags it as anomalous.
+- [ ] Completing a cycle with an actual length of P + 14 does not flag it.
+- [ ] P is the predicted cycle length calculated before the cycle is completed.
+
+### Projections
+
+- [ ] Every prediction returns 3 future projected cycles, spaced P days apart, with period dates from the predicted period length.
+- [ ] `NORMAL`: the first projected start is the expected date.
+- [ ] `EXTENDED`: the first projected start is today, and moves forward one day per day.
+- [ ] `GHOST`: projected starts are the virtual pivot (S + P) plus multiples of P.
+- [ ] `GHOST`: the projected cycle containing today is included, followed by 3 future cycles; earlier ones are left out.
+- [ ] `GHOST`: the projected cycle day restarts at 1 on each projected start, and the projected phase matches it.
+- [ ] `projectedCycleDay` and `projectedPhase` are null outside `GHOST`.
+- [ ] The actual cycle day and `phase` are unchanged by the prediction state.
+- [ ] Existing DTO fields keep their meaning (`predictedStartDate` stays S + P).
 
 ### Ghost behavior
 
-- [ ] Completing a cycle whose actual length reached the Ghost threshold flags it as anomalous.
-- [ ] Completing a cycle below the Ghost threshold does not flag it as anomalous.
 - [ ] Prediction requests perform no database writes, including in Ghost mode.
 - [ ] The actual cycle remains `ACTIVE`.
 - [ ] No fabricated confirmed cycle is inserted.
-- [ ] Virtual pivot uses actual start plus predicted cycle length.
-- [ ] Projected cycle day and actual elapsed cycle day remain separate.
-- [ ] Projected phases are consistent with the documented calculation.
-- [ ] Multiple future projections have consistent dates.
 - [ ] A newly recorded actual start supersedes Ghost projections.
 
 Date-dependent tests use a fixed `Clock` rather than the system date.

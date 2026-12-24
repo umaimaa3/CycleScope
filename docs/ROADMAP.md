@@ -67,18 +67,20 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 ## Milestone 2 — Prediction States and Ghost Projections
 
 ### Prediction state
-- [ ] Finalize prediction-state boundary rules.
+- [x] Finalize prediction-state boundary rules.
+  - Decided on 2026-12-23 (`PROJECT_SPEC.md` Section 4): `NORMAL` through the expected date, `EXTENDED` from the next day, `GHOST` from the expected date plus 15 days. Projections, DTO fields, and anomaly timing were decided at the same time.
 - [ ] Implement `NORMAL`, `EXTENDED`, and `GHOST`.
 - [ ] Keep prediction state separate from `CycleStatus`.
-- [ ] Implement the provisional predicted-length-plus-15-day threshold.
-- [ ] Define and test exact date boundaries.
-- [ ] Mark a cycle anomalous when it is completed with an actual length that reached the Ghost threshold.
-  - Decided: anomaly marking happens on completion, not when Ghost mode is entered (`PROJECT_SPEC.md` Section 4). Decide whether the unused `markCurrentCycleAsAnomaly()` is still needed.
+- [ ] Implement the predicted-length-plus-15-day threshold.
+- [ ] Test the exact date boundaries (`TESTING.md` Section 5).
+- [ ] Mark a cycle anomalous when it is completed with an actual length of at least the predicted length plus 15 days.
+  - Uses the predicted length calculated just before completion. Remove the unused `markCurrentCycleAsAnomaly()`.
 - [ ] Verify that prediction requests perform no database writes.
 - [ ] Verify that entering Ghost mode does not change actual lifecycle state.
 
 ### Ghost and ripple projections
-- [ ] Define the projection data model and DTOs.
+- [ ] Implement the projection data model and the new `CyclePredictionDTO` fields.
+- [ ] Return 3 future projected cycles in every state, with the `EXTENDED` projection moving forward daily.
 - [ ] Calculate the virtual pivot from actual start plus predicted length.
 - [ ] Generate hypothetical future cycle starts and period dates.
 - [ ] Calculate projected cycle days and phases.
@@ -97,6 +99,11 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [ ] Connect prediction-state data to the frontend.
 - [ ] Display actual and projected information distinctly.
 - [ ] Display Ghost projections without implying they are confirmed.
+- [ ] Show a Ghost prompt asking whether the period is still late or was not logged (`PROJECT_SPEC.md` Section 4).
+  - Ask for the late cycle's missing period end before the new period start.
+  - Design the "still late" answer (hides projections; needs a stored field on the active cycle).
+  - Design the "not sure about this date" option when logging a period start.
+- [ ] Decide how phase is shown while a cycle is in `GHOST`.
 - [ ] Integrate predictions into the calendar where appropriate.
 - [ ] Handle loading, empty, and error states.
 - [ ] Test frontend behavior against backend responses.

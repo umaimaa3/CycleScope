@@ -95,6 +95,12 @@ A prediction DTO may expose both actual information and hypothetical projections
 
 Prediction state is derived on each request and is never stored. Anomaly flags are written only when a cycle is completed (see `PROJECT_SPEC.md` Section 4), so prediction requests remain read-only.
 
+**Status: decided, not implemented (Milestone 2).** The state rules, projections, and new `CyclePredictionDTO` fields are specified in `PROJECT_SPEC.md` Section 4. The division of work:
+
+- `PredictionEngine` calculates the prediction state, the Ghost threshold comparison, projected cycles, and the projected cycle day and phase from supplied inputs, including today's date. The same threshold function is used for the `GHOST` state and for anomaly marking.
+- `PredictionService` gathers the inputs and builds the DTO. It performs no writes.
+- `CycleHistoryService.recordPeriodStart` gets the predicted cycle length from `HistoricalStatisticsService` before completing the active cycle and sets the anomaly flag through the engine's threshold function.
+
 ## 4. Demo Sessions and Data Isolation
 
 **Status: agreed direction, not implemented.** Exact class, table, and column names are decided during implementation.

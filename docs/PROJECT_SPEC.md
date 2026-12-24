@@ -88,34 +88,70 @@ The `CycleData` configuration provides fallback values when there is insufficien
 
 Extended Cycle and Ghost Cycle handling remain core prediction features of the underlying application, even though the main demo uses a regular-cycle scenario. Without them, a late cycle shows a predicted date in the past and an indefinitely continuing phase, and future-dated features such as the calendar and task planner have no reliable projected cycle day.
 
-The intended states are `NORMAL`, `EXTENDED`, and `GHOST`.
+The states are `NORMAL`, `EXTENDED`, and `GHOST`. Ghost projections are hypothetical: entering Ghost mode must not create fake confirmed cycles or change the actual cycle's confirmed start date.
 
-- `NORMAL`: the expected period start date has not passed.
-- `EXTENDED`: the expected date has passed, but the Ghost threshold has not been crossed.
-- `GHOST`: the cycle has crossed the configured prediction threshold.
+### Prediction-state rules (decided)
 
-The current proposed threshold is the predicted cycle length plus 15 days. Treat this as a provisional product rule, not a medical definition.
+Decided on 2026-12-23. In these rules:
 
-Ghost projections are hypothetical. Entering Ghost mode must not create fake confirmed cycles or change the actual cycle's confirmed start date.
+- **S** is the reference start date: the active cycle's confirmed start, or `CycleData.lastPeriod` when no cycle history exists. The same rules apply in both cases.
+- **P** is the predicted cycle length from `HistoricalStatisticsService`.
+- **d** is the number of days from S to today (the 0-based cycle-day index). Today comes from the injected `Clock`.
+- The **expected date** is S + P.
+- The **Ghost extension** is 15 days, a constant in `PredictionEngine`. It is a product rule, not a medical definition.
 
-The proposed virtual pivot is:
+| State | Rule | Example with P = 28 (1-based actual cycle days) |
+|---|---|---|
+| `NORMAL` | d ≤ P (the expected date itself is still `NORMAL`) | days 1–29 |
+| `EXTENDED` | P < d < P + 15 | days 30–43 |
+| `GHOST` | d ≥ P + 15 | day 44 onwards |
 
-`actual cycle start date + predicted cycle length`
+The cycle counts as late from the day after the expected date. The backend compares whole dates and has no time-of-day boundary.
 
-Keep the actual elapsed cycle day separate from the projected Ghost cycle day. Projected phases should be available for future features, including the calendar and the task planner.
+The `phase` field always comes from the actual cycle day, so it stays "Luteal" while a cycle is late.
 
-When a new actual period start is recorded, recalculate predictions from that confirmed event and disregard the previous Ghost timeline.
+### Projections (decided)
 
-Exact boundary semantics and the final API representation must be verified and tested before implementation.
+Every prediction returns 3 projected future cycles, each with a projected start date and projected period dates.
+
+- **`NORMAL`:** the first projected cycle starts on the expected date (S + P). Each later one starts P days after the previous one.
+- **`EXTENDED`:** the first projected start is the later of the expected date and today, so it moves forward one day at a time while the period is late. Later projected cycles move with it.
+- **`GHOST`:** projections are calculated from the **virtual pivot**, S + P. Projected cycles start on the pivot and every P days after it. The response includes the projected cycle that contains today, followed by the 3 future projected cycles. Earlier projected cycles are left out. The projected cycle day and projected phase come from the projected cycle that contains today, and the projected cycle day restarts at 1 with each projected cycle.
+
+On the first Ghost day, the projection moves from "period expected today" to the pivot timeline, which assumes the period started around the expected date and was not logged. This jump is intentional.
+
+The actual cycle day keeps increasing and is never replaced by the projected cycle day. When a new actual period start is recorded, predictions are recalculated from that confirmed event and the previous Ghost timeline is disregarded.
+
+### Prediction API (decided)
+
+`CyclePredictionDTO` is extended additively, and existing fields keep their meaning (`predictedStartDate` stays S + P, even when that date has passed). New fields:
+
+- `predictionState`: `NORMAL`, `EXTENDED`, or `GHOST`.
+- `expectedStartDate`: S + P.
+- `ghostThresholdDate`: S + P + 15, the first `GHOST` date.
+- `projectedCycleDay` and `projectedPhase`: filled only in `GHOST`, null otherwise.
+- `projections`: the projected cycles described above.
 
 ### Anomaly marking (decided)
 
-A cycle is marked anomalous **when it is completed**, not when Ghost mode is entered. When a new actual period start completes the active cycle, the completed cycle is flagged as anomalous if its actual cycle length reached the Ghost threshold.
+A cycle is marked anomalous **when it is completed**, not when Ghost mode is entered. When a new actual period start completes the active cycle, the completed cycle is flagged as anomalous if its actual cycle length is at least P + 15. This is the same comparison as the `GHOST` state: a cycle that reached `GHOST` on any day before completion is anomalous.
 
+- P is calculated in `recordPeriodStart` immediately before the active cycle is completed, so it is the same P that the prediction used the day before.
 - The prediction state of the active cycle is derived on every request and is not stored.
 - Prediction requests must not write to the database.
 - This gives the same historical statistics as marking on Ghost entry, because only completed cycles are used for statistics.
-- The exact threshold comparison must use the same boundary rule as the `GHOST` state.
+- The unused `CycleHistoryService.markCurrentCycleAsAnomaly()` is removed.
+
+### Ghost prompt and late-cycle corrections (Milestone 3)
+
+When the active cycle is in `GHOST`, the frontend shows a prompt asking whether the period is still late or was not logged. Agreed so far:
+
+- A visitor who remembers when the period actually started logs it as a new period start with a past date. This completes the late cycle with its true length; if that length is below the threshold, it is not anomalous.
+- The prompt asks for the late cycle's missing period end **before** the new period start, because a period end can only be recorded for the active cycle.
+- A visitor who does not remember anything logs their next period when it arrives; the completed cycle is then flagged automatically.
+- A "still late" answer will hide projections. It needs a new stored field on the active cycle and is designed in Milestone 3.
+- A "not sure about this date" option when logging a period start, which flags the completed cycle as anomalous at the visitor's request, is designed in Milestone 3.
+- Calendar events are never affected by prediction state or projections.
 
 ## 5. Feature B — Nutrition Insights
 
@@ -243,8 +279,9 @@ Prioritize completing, testing, and deploying the public demo and its cycle-trac
 
 Maintain an explicit list of unresolved questions, including:
 
-- Final prediction-state API shape.
-- Exact Ghost threshold boundaries.
+- How the Ghost prompt's "still late" answer is stored, and whether the prompt asks again later.
+- How the "not sure about this date" option is recorded when logging a period start.
+- What the frontend shows for phase while a cycle is in `GHOST` (actual "Luteal", the projected phase labelled as an estimate, or both).
 - Whether visitor-logged period starts that produce implausibly short cycles should be rejected, flagged, or allowed.
 - Task data model, scheduling algorithm, and planner UI.
 - Energy rating scale.
