@@ -111,9 +111,10 @@ Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the pred
 
 ### Anomaly marking
 
-- [ ] Completing a cycle with an actual length of P + 15 flags it as anomalous.
-- [ ] Completing a cycle with an actual length of P + 14 does not flag it.
-- [ ] P is the predicted cycle length calculated before the cycle is completed.
+- [x] Completing a cycle with an actual length of P + 15 flags it as anomalous.
+- [x] Completing a cycle with an actual length of P + 14 does not flag it.
+- [x] P is the predicted cycle length calculated before the cycle is completed.
+  - Covered by `CycleHistoryServiceTest` with a mocked repository and statistics service. Recording the first cycle does not request a predicted length.
 
 ### Projections
 

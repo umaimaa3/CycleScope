@@ -5,6 +5,7 @@ import backend.exception.InvalidRequestException;
 import backend.exception.NotFoundException;
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
+import backend.prediction.engine.PredictionEngine;
 import backend.repository.CycleHistoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,12 +24,20 @@ public class CycleHistoryService {
     // Repository used to retrieve and persist cycle-history records
     private final CycleHistoryRepository cycleHistoryRepository;
 
+    // Provides the predicted cycle length used to decide whether a
+    // completed cycle reached the Ghost threshold
+    private final HistoricalStatisticsService historicalStatisticsService;
+
     // Provides today's date for rejecting future period dates
     private final Clock clock;
 
-    // Constructor injection provides the repository and clock dependencies
-    public CycleHistoryService(CycleHistoryRepository cycleHistoryRepository, Clock clock) {
+    // Constructor injection provides the repository, statistics, and clock dependencies
+    public CycleHistoryService(
+            CycleHistoryRepository cycleHistoryRepository,
+            HistoricalStatisticsService historicalStatisticsService,
+            Clock clock) {
         this.cycleHistoryRepository = cycleHistoryRepository;
+        this.historicalStatisticsService = historicalStatisticsService;
         this.clock = clock;
     }
 
@@ -109,25 +118,24 @@ public class CycleHistoryService {
         cycle.setActualPeriodLength((int) periodLength);
     }
 
+    // Flags a completing cycle as anomalous when its actual length reached the
+    // Ghost threshold, using the same comparison as the GHOST prediction state.
+    // Anomalous cycles are excluded from historical statistics.
+    private void markAnomalyIfGhostThresholdReached(
+            CycleHistory completingCycle,
+            int predictedCycleLength) {
+
+        Integer actualCycleLength = completingCycle.getActualCycleLength();
+
+        if (actualCycleLength != null &&
+                PredictionEngine.reachesGhostThreshold(actualCycleLength, predictedCycleLength)) {
+            completingCycle.setAnomaly(true);
+        }
+    }
+
     // Finds the cycle with the ACTIVE status 
     public Optional<CycleHistory> getCurrentCycle() {
         return cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE);
-    }
-
-    // Marks the current active cycle as anomalous so it can be excluded 
-    // from future historical prediction statistics 
-    public void markCurrentCycleAsAnomaly() { 
-
-        Optional<CycleHistory> currentCycle = getCurrentCycle(); 
-
-        if (currentCycle.isPresent()) { 
-            
-            CycleHistory cycle = currentCycle.get();
-
-            cycle.setAnomaly(true); 
-            
-            cycleHistoryRepository.save(cycle); 
-        } 
     }
 
     // A period start must be provided, must not be in the future, and must
@@ -169,10 +177,17 @@ public class CycleHistoryService {
         if (currentCycle.isPresent()) {
             CycleHistory previousCycle = currentCycle.get();
 
+            // Read the predicted length while the cycle is still active, so it
+            // is the same value the prediction used before this start was recorded
+            int predictedCycleLength =
+                    historicalStatisticsService.getPredictedCycleLength();
+
             calculatePreviousCycleLength(
                     previousCycle,
                     actualStartDate
             );
+
+            markAnomalyIfGhostThresholdReached(previousCycle, predictedCycleLength);
 
             previousCycle.setStatus(CycleStatus.COMPLETED);
 

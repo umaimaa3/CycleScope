@@ -73,8 +73,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [ ] Keep prediction state separate from `CycleStatus`.
 - [ ] Implement the predicted-length-plus-15-day threshold.
 - [ ] Test the exact date boundaries (`TESTING.md` Section 5).
-- [ ] Mark a cycle anomalous when it is completed with an actual length of at least the predicted length plus 15 days.
-  - Uses the predicted length calculated just before completion. Remove the unused `markCurrentCycleAsAnomaly()`.
+- [x] Mark a cycle anomalous when it is completed with an actual length of at least the predicted length plus 15 days.
+  - `CycleHistoryService.recordPeriodStart` reads the predicted length before completing the active cycle and uses `PredictionEngine.reachesGhostThreshold`, the same comparison as the `GHOST` state. The unused `markCurrentCycleAsAnomaly()` was removed. Covered by `CycleHistoryServiceTest` with a mocked repository; not yet verified against the database.
 - [ ] Verify that prediction requests perform no database writes.
 - [ ] Verify that entering Ghost mode does not change actual lifecycle state.
 

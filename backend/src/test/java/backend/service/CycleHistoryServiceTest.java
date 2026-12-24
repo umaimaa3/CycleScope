@@ -18,7 +18,9 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -38,6 +40,9 @@ class CycleHistoryServiceTest {
     @Mock
     private CycleHistoryRepository cycleHistoryRepository;
 
+    @Mock
+    private HistoricalStatisticsService historicalStatisticsService;
+
     private CycleHistoryService cycleHistoryService;
 
     @BeforeEach
@@ -48,7 +53,7 @@ class CycleHistoryServiceTest {
                 ZoneOffset.UTC
         );
 
-        cycleHistoryService = new CycleHistoryService(cycleHistoryRepository, fixedClock);
+        cycleHistoryService = new CycleHistoryService(cycleHistoryRepository, historicalStatisticsService, fixedClock);
     }
 
     // Stubs an existing active cycle that is also the latest recorded cycle
@@ -72,6 +77,11 @@ class CycleHistoryServiceTest {
                 .thenReturn(Optional.of(cycle));
 
         return cycle;
+    }
+
+    private void givenPredictedCycleLength(int predictedCycleLength) {
+        when(historicalStatisticsService.getPredictedCycleLength())
+                .thenReturn(predictedCycleLength);
     }
 
     // Asserts that a rejected start left the existing cycle unchanged
@@ -131,6 +141,7 @@ class CycleHistoryServiceTest {
 
         when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
+        givenPredictedCycleLength(28);
 
         CycleHistory newCycle =
                 cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(1));
@@ -153,6 +164,7 @@ class CycleHistoryServiceTest {
 
         when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
+        givenPredictedCycleLength(28);
 
         CycleHistory newCycle = cycleHistoryService.recordPeriodStart(TODAY);
 
@@ -175,6 +187,68 @@ class CycleHistoryServiceTest {
         assertEquals(CycleStatus.ACTIVE, newCycle.getStatus());
 
         verify(cycleHistoryRepository, times(1)).save(any());
+        verify(historicalStatisticsService, never()).getPredictedCycleLength();
+    }
+
+    // Anomaly marking on completion
+    //
+    // The active cycle starts October 1 and the new start is October 20,
+    // so the completed cycle's actual length is 19 days. With a predicted
+    // length of 4, the Ghost threshold is 4 + 15 = 19 days.
+
+    // Stubs the latest active cycle being completed by a start on TODAY
+    private CycleHistory givenActiveCycleCompletedToday(int predictedCycleLength) {
+
+        CycleHistory activeCycle = givenLatestActiveCycle();
+
+        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+                .thenReturn(Optional.of(activeCycle));
+        givenPredictedCycleLength(predictedCycleLength);
+
+        cycleHistoryService.recordPeriodStart(TODAY);
+
+        return activeCycle;
+    }
+
+    @Test
+    void completedCycleReachingGhostThresholdIsAnomalous() {
+
+        CycleHistory completedCycle = givenActiveCycleCompletedToday(4);
+
+        assertEquals(19, completedCycle.getActualCycleLength());
+        assertTrue(completedCycle.isAnomaly());
+    }
+
+    @Test
+    void completedCycleOneDayBelowGhostThresholdIsNotAnomalous() {
+
+        // Threshold is 5 + 15 = 20 days; the cycle lasted 19
+        CycleHistory completedCycle = givenActiveCycleCompletedToday(5);
+
+        assertFalse(completedCycle.isAnomaly());
+    }
+
+    @Test
+    void predictedLengthIsReadBeforeTheCycleIsCompleted() {
+
+        CycleHistory activeCycle = givenLatestActiveCycle();
+
+        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+                .thenReturn(Optional.of(activeCycle));
+
+        // Records the active cycle's status at the moment the predicted
+        // length is requested
+        CycleStatus[] statusWhenRead = new CycleStatus[1];
+        when(historicalStatisticsService.getPredictedCycleLength())
+                .thenAnswer(invocation -> {
+                    statusWhenRead[0] = activeCycle.getStatus();
+                    return 28;
+                });
+
+        cycleHistoryService.recordPeriodStart(TODAY);
+
+        assertEquals(CycleStatus.ACTIVE, statusWhenRead[0]);
+        assertEquals(CycleStatus.COMPLETED, activeCycle.getStatus());
     }
 
     // Period ends
