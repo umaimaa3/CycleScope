@@ -73,7 +73,7 @@ describe("DashboardPage", () => {
     renderDashboard();
 
     expect(await screen.findByText("Cycle Start Date: 12/17/2026")).toBeInTheDocument();
-    expect(screen.getByText("Next Predicted Period: 01/14/2027")).toBeInTheDocument();
+    expect(screen.getByText("Next period expected: 01/14/2027")).toBeInTheDocument();
     expect(screen.getByText("Current Phase: Follicular")).toBeInTheDocument();
     expect(screen.getByText("Nutrition for Follicular")).toBeInTheDocument();
   });
@@ -96,7 +96,8 @@ describe("DashboardPage", () => {
     renderDashboard();
 
     expect(await screen.findByText("Period expected 12/22/2026 · 4 days late")).toBeInTheDocument();
-    expect(screen.getByText("Next period predicted: 12/26/2026")).toBeInTheDocument();
+    // One period line per state: no separate "next period" line
+    expect(screen.queryByText(/Next period/)).not.toBeInTheDocument();
     expect(screen.getByText("Current Phase: Luteal")).toBeInTheDocument();
     expect(screen.getByText("Day 33 · period 4 days late")).toBeInTheDocument();
   });
@@ -123,7 +124,8 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("Estimated Phase: Menstrual")).toBeInTheDocument();
     expect(screen.getByText("Estimated cycle day 2")).toBeInTheDocument();
     expect(screen.getByText("Actual cycle day 147 · period 118 days late")).toBeInTheDocument();
-    expect(screen.getByText("Estimated next period: 01/22/2027")).toBeInTheDocument();
+    expect(screen.getByText("Period expected 08/30/2026 · 118 days late")).toBeInTheDocument();
+    expect(screen.queryByText(/next period/i)).not.toBeInTheDocument();
     expect(screen.getByText("Estimated Cycle Progress")).toBeInTheDocument();
     expect(screen.getByText("Based on your estimated phase.")).toBeInTheDocument();
     expect(screen.getByText("Nutrition for Menstrual")).toBeInTheDocument();

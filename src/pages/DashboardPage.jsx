@@ -25,31 +25,26 @@ function pluralDays(count) {
 // (PROJECT_SPEC.md Section 4, "Phase display while in GHOST"). In GHOST the
 // main phase is the projected phase, labelled as an estimate; while a
 // "still late" answer hides projections, the actual phase is shown.
-function describeCycle(prediction, todayKey) {
+function describeCycle(prediction) {
   const showEstimate =
     prediction.predictionState === "GHOST" && prediction.projectedPhase != null;
-
-  // The first projected period starting today or later. In EXTENDED the
-  // backend projects the next period to start today
-  const nextEstimate = prediction.projections.find(
-    (projection) => projection.startDate >= todayKey
-  );
 
   return {
     showEstimate,
     phase: showEstimate ? prediction.projectedPhase : prediction.phase,
     cycleDay: showEstimate ? prediction.projectedCycleDay : prediction.cycleDay,
     periodLength: showEstimate ? prediction.periodLength : prediction.phasePeriodLength,
-    nextEstimate,
   };
 }
 
-// Text about the expected period for each prediction state
-function ExpectedPeriod({ prediction, nextEstimate }) {
+// The one line about the expected period, from logged data only. Estimates
+// appear only where they are labelled as estimates (the phase block and the
+// calendar's projected days)
+function ExpectedPeriod({ prediction }) {
   const { predictionState, expectedStartDate, daysLate, projectionsHidden } = prediction;
 
   if (predictionState === "NORMAL") {
-    return <p>Next Predicted Period: {formatDate(expectedStartDate)}</p>;
+    return <p>Next period expected: {formatDate(expectedStartDate)}</p>;
   }
 
   return (
@@ -58,16 +53,7 @@ function ExpectedPeriod({ prediction, nextEstimate }) {
         Period expected {formatDate(expectedStartDate)} · {pluralDays(daysLate)} late
       </p>
 
-      {projectionsHidden ? (
-        <p>No estimate is shown while your period is late.</p>
-      ) : (
-        nextEstimate && (
-          <p>
-            {predictionState === "GHOST" ? "Estimated next period" : "Next period predicted"}:{" "}
-            {formatDate(nextEstimate.startDate)}
-          </p>
-        )
-      )}
+      {projectionsHidden && <p>No estimate is shown while your period is late.</p>}
     </>
   );
 }
@@ -131,7 +117,7 @@ function DashboardPage() {
 
   const todayKey = toIsoDate(new Date());
 
-  const cycle = describeCycle(prediction, todayKey);
+  const cycle = describeCycle(prediction);
 
   const currentPhaseInfo = phaseInfo[cycle.phase];
 
@@ -204,7 +190,7 @@ function DashboardPage() {
 
           <p>Cycle Start Date: {formatDate(prediction.cycleStartDate)}</p>
           <p>Predicted Cycle Length: {pluralDays(prediction.cycleLength)}</p>
-          <ExpectedPeriod prediction={prediction} nextEstimate={cycle.nextEstimate} />
+          <ExpectedPeriod prediction={prediction} />
 
           <Link to="/setup">
             <button

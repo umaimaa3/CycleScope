@@ -182,6 +182,7 @@ Decided on 2026-12-25 for Milestone 3. When the active cycle is in `GHOST`, the 
 - Nutrition uses the projected phase in `GHOST`, labelled as an estimate.
 - While a "still late" answer is in effect, there is no projected phase, so the Dashboard and Nutrition show the actual phase with the late notice.
 - Outside `GHOST`, the actual phase is shown. In `EXTENDED`, the Dashboard also shows the number of days late.
+- The Dashboard shows one line about the period, from logged data only: "Next period expected" in `NORMAL`, and "Period expected [date] · [n] days late" in `EXTENDED` and `GHOST`. Estimated dates are not shown there; estimates appear only where they are labelled as estimates (the phase block and the calendar's projected days). Decided on 2026-12-26.
 
 ### Prediction API additions (Milestone 3)
 
