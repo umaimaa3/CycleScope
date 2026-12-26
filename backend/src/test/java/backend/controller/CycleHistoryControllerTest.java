@@ -129,4 +129,30 @@ class CycleHistoryControllerTest {
         mockMvc.perform(get("/api/cycle-history/42"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void stillLateReturnsTheUpdatedCycle() throws Exception {
+
+        CycleHistory cycle = new CycleHistory(1, START);
+        cycle.setLateConfirmedOn(LocalDate.of(2026, 11, 20));
+        when(cycleHistoryService.recordStillLate(1L)).thenReturn(cycle);
+
+        mockMvc.perform(post("/api/cycle-history/1/still-late"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lateConfirmedOn").value("2026-11-20"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void stillLateOutsideGhostReturnsConflict() throws Exception {
+
+        when(cycleHistoryService.recordStillLate(1L))
+                .thenThrow(new ConflictException(
+                        "A still-late answer can only be recorded while the cycle is in the GHOST state."));
+
+        mockMvc.perform(post("/api/cycle-history/1/still-late"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "A still-late answer can only be recorded while the cycle is in the GHOST state."));
+    }
 }

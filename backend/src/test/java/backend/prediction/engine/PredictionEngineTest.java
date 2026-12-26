@@ -164,4 +164,15 @@ class PredictionEngineTest {
         // The phase calculation uses the same day
         assertEquals("Ovulation", PredictionEngine.calculatePhase(10, 5, 20));
     }
+
+    @Test
+    void stillLateAnswerIsInEffectForOnePredictedCycleLength() {
+
+        LocalDate answeredOn = date(3, 1);
+
+        assertTrue(PredictionEngine.isStillLateAnswerInEffect(answeredOn, 28, answeredOn));
+        assertTrue(PredictionEngine.isStillLateAnswerInEffect(answeredOn, 28, answeredOn.plusDays(27)));
+        assertFalse(PredictionEngine.isStillLateAnswerInEffect(answeredOn, 28, answeredOn.plusDays(28)));
+        assertFalse(PredictionEngine.isStillLateAnswerInEffect(null, 28, answeredOn));
+    }
 }

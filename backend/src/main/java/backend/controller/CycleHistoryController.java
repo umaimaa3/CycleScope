@@ -77,6 +77,16 @@ public class CycleHistoryController {
 
         return cycleHistoryService.recordPeriodEnd(id, request.actualEndDate());
     }
+
+    // POST /api/cycle-history/{id}/still-late
+    // Records the visitor's "still late" answer to the Ghost prompt
+    // Returns 404 Not Found if the cycle does not exist, and 409 Conflict if
+    // it is not the active cycle or is not in the GHOST state
+    @PostMapping("/{id}/still-late")
+    public CycleHistory recordStillLate(@PathVariable Long id) {
+
+        return cycleHistoryService.recordStillLate(id);
+    }
     
 }
 

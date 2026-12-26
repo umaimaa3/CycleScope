@@ -334,4 +334,55 @@ class CycleHistoryServiceTest {
 
         assertEquals(1, result.getActualPeriodLength());
     }
+
+    // "Still late" answers. The active cycle started 19 days before TODAY,
+    // so it is in GHOST when P = 4 (threshold at 19 days) and EXTENDED when P = 5
+
+    @Test
+    void stillLateForMissingCycleIsNotFound() {
+
+        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> cycleHistoryService.recordStillLate(CYCLE_ID));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void stillLateForCompletedCycleIsConflict() {
+
+        givenCycleWithId(CycleStatus.COMPLETED);
+
+        assertThrows(ConflictException.class,
+                () -> cycleHistoryService.recordStillLate(CYCLE_ID));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void stillLateOutsideGhostIsConflict() {
+
+        CycleHistory cycle = givenCycleWithId(CycleStatus.ACTIVE);
+        givenPredictedCycleLength(5);
+
+        assertThrows(ConflictException.class,
+                () -> cycleHistoryService.recordStillLate(CYCLE_ID));
+
+        assertNull(cycle.getLateConfirmedOn());
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void stillLateInGhostRecordsTodayWithoutCompletingTheCycle() {
+
+        CycleHistory cycle = givenCycleWithId(CycleStatus.ACTIVE);
+        givenPredictedCycleLength(4);
+
+        CycleHistory result = cycleHistoryService.recordStillLate(CYCLE_ID);
+
+        assertEquals(TODAY, result.getLateConfirmedOn());
+        assertEquals(CycleStatus.ACTIVE, result.getStatus());
+        verify(cycleHistoryRepository).save(cycle);
+    }
 }

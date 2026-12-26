@@ -58,6 +58,14 @@ public class CyclePredictionDTO {
     // 1-based estimated ovulation day, on the same scale as cycleDay
     private int ovulationDay;
 
+    // True in GHOST when the visitor should be asked whether the period has
+    // started or is still late
+    private boolean ghostPromptDue;
+
+    // True while a "still late" answer is in effect: projections are empty
+    // and the projected cycle day and phase are null
+    private boolean projectionsHidden;
+
     public CyclePredictionDTO() {
     }
     
@@ -66,7 +74,8 @@ public class CyclePredictionDTO {
         int periodLength, LocalDate predictedStartDate, LocalDate predictedEndDate,
         PredictionState predictionState, LocalDate expectedStartDate, LocalDate ghostThresholdDate,
         Integer projectedCycleDay, String projectedPhase, List<ProjectedCycleDTO> projections,
-        LocalDate cycleStartDate, int daysLate, int ovulationDay) {
+        LocalDate cycleStartDate, int daysLate, int ovulationDay,
+        boolean ghostPromptDue, boolean projectionsHidden) {
 
         this.cycleDayIndex = cycleDayIndex;
         this.cycleDay = cycleDay;
@@ -84,6 +93,8 @@ public class CyclePredictionDTO {
         this.cycleStartDate = cycleStartDate;
         this.daysLate = daysLate;
         this.ovulationDay = ovulationDay;
+        this.ghostPromptDue = ghostPromptDue;
+        this.projectionsHidden = projectionsHidden;
     }
 
     public int getCycleDayIndex() { return cycleDayIndex; }
@@ -102,4 +113,6 @@ public class CyclePredictionDTO {
     public LocalDate getCycleStartDate() { return cycleStartDate; }
     public int getDaysLate() { return daysLate; }
     public int getOvulationDay() { return ovulationDay; }
+    public boolean isGhostPromptDue() { return ghostPromptDue; }
+    public boolean isProjectionsHidden() { return projectionsHidden; }
 }

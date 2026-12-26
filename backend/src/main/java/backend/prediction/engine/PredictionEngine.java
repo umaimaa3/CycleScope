@@ -111,6 +111,17 @@ public class PredictionEngine {
         return diffDays;
     }
 
+    // A "still late" answer is in effect for one predicted cycle length after it
+    // was given. From lateConfirmedOn + P onwards the Ghost prompt is shown again
+    public static boolean isStillLateAnswerInEffect(
+            LocalDate lateConfirmedOn,
+            int predictedCycleLength,
+            LocalDate today) {
+
+        return lateConfirmedOn != null &&
+                today.isBefore(lateConfirmedOn.plusDays(predictedCycleLength));
+    }
+
     // Estimates the 0-based ovulation day as 14 days before the expected
     // next period, while enforcing a minimum cycle-day position of 10
     public static int calculateOvulationDayIndex(int cycleLength) {

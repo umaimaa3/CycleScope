@@ -6,6 +6,7 @@ import backend.exception.NotFoundException;
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.prediction.engine.PredictionEngine;
+import backend.prediction.engine.PredictionState;
 import backend.repository.CycleHistoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -241,6 +242,40 @@ public class CycleHistoryService {
         cycleHistoryRepository.save(currentCycle);
 
         return currentCycle;
+    }
+
+    // Records the visitor's "still late" answer to the Ghost prompt by setting
+    // lateConfirmedOn to today. Answering again replaces the earlier date.
+    //
+    // Only the active cycle, and only while it is in the GHOST state
+    public CycleHistory recordStillLate(Long id) {
+
+        CycleHistory cycle = getCycleById(id)
+                .orElseThrow(() -> new NotFoundException("Cycle " + id + " was not found."));
+
+        if (cycle.getStatus() != CycleStatus.ACTIVE) {
+            throw new ConflictException(
+                    "A still-late answer can only be recorded for the active cycle.");
+        }
+
+        LocalDate today = LocalDate.now(clock);
+
+        PredictionState predictionState = PredictionEngine.determinePredictionState(
+                cycle.getActualStartDate(),
+                historicalStatisticsService.getPredictedCycleLength(),
+                today
+        );
+
+        if (predictionState != PredictionState.GHOST) {
+            throw new ConflictException(
+                    "A still-late answer can only be recorded while the cycle is in the GHOST state.");
+        }
+
+        cycle.setLateConfirmedOn(today);
+
+        cycleHistoryRepository.save(cycle);
+
+        return cycle;
     }
 
 }

@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -68,6 +70,12 @@ class PredictionServiceTest {
                 .thenReturn(Optional.of(new CycleHistory(1, startDate)));
     }
 
+    private void givenActiveCycleStartingOn(LocalDate startDate, LocalDate lateConfirmedOn) {
+        CycleHistory cycle = new CycleHistory(1, startDate);
+        cycle.setLateConfirmedOn(lateConfirmedOn);
+        when(cycleHistoryService.getCurrentCycle()).thenReturn(Optional.of(cycle));
+    }
+
     private void givenPredictedLengths(int cycleLength, int periodLength) {
         when(historicalStatisticsService.getPredictedCycleLength())
                 .thenReturn(cycleLength);
@@ -111,6 +119,8 @@ class PredictionServiceTest {
         assertEquals(0, prediction.getDaysLate());
         // 0-based day 16 of a 30-day cycle, returned 1-based
         assertEquals(17, prediction.getOvulationDay());
+        assertFalse(prediction.isGhostPromptDue());
+        assertFalse(prediction.isProjectionsHidden());
     }
 
     @Test
@@ -258,5 +268,77 @@ class PredictionServiceTest {
 
         verify(cycleHistoryService).getCurrentCycle();
         verifyNoMoreInteractions(cycleHistoryService);
+    }
+
+    // "Still late" answer. The cycle started 50 days ago with P = 28, so it is
+    // in GHOST: expected date 22 days ago, threshold 7 days ago
+
+    @Test
+    void ghostPromptIsDueInGhostWithoutAnAnswer() {
+
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        givenActiveCycleStartingOn(TODAY.minusDays(50), null);
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(PredictionState.GHOST, prediction.getPredictionState());
+        assertTrue(prediction.isGhostPromptDue());
+        assertFalse(prediction.isProjectionsHidden());
+        assertEquals(4, prediction.getProjections().size());
+    }
+
+    @Test
+    void stillLateAnswerHidesProjectionsUntilOnePredictedCycleLengthHasPassed() {
+
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        // Answered 27 days ago: the last day the answer is in effect
+        givenActiveCycleStartingOn(TODAY.minusDays(50), TODAY.minusDays(27));
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(PredictionState.GHOST, prediction.getPredictionState());
+        assertFalse(prediction.isGhostPromptDue());
+        assertTrue(prediction.isProjectionsHidden());
+        assertTrue(prediction.getProjections().isEmpty());
+        assertNull(prediction.getProjectedCycleDay());
+        assertNull(prediction.getProjectedPhase());
+
+        // Confirmed information is unchanged
+        assertEquals(51, prediction.getCycleDay());
+        assertEquals("Luteal", prediction.getPhase());
+        assertEquals(22, prediction.getDaysLate());
+    }
+
+    @Test
+    void ghostPromptReturnsOnePredictedCycleLengthAfterTheAnswer() {
+
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        givenActiveCycleStartingOn(TODAY.minusDays(50), TODAY.minusDays(28));
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertTrue(prediction.isGhostPromptDue());
+        assertFalse(prediction.isProjectionsHidden());
+        assertEquals(4, prediction.getProjections().size());
+        assertEquals(23, prediction.getProjectedCycleDay());
+    }
+
+    @Test
+    void stillLateAnswerHasNoEffectOutsideGhost() {
+
+        // 30 days into a 28-day cycle: EXTENDED
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        givenActiveCycleStartingOn(TODAY.minusDays(30), TODAY);
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(PredictionState.EXTENDED, prediction.getPredictionState());
+        assertFalse(prediction.isGhostPromptDue());
+        assertFalse(prediction.isProjectionsHidden());
+        assertEquals(3, prediction.getProjections().size());
     }
 }

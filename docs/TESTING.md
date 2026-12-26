@@ -143,12 +143,14 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
 
 ### Ghost prompt and "still late" (Milestone 3)
 
-- [ ] `ghostPromptDue` is true in `GHOST` with no answer, and false outside `GHOST`.
-- [ ] After a "still late" answer, projections, projected cycle day, and projected phase are empty, and the prompt is not due.
-- [ ] On `late_confirmed_on` + P − 1 the answer is still in effect; on `late_confirmed_on` + P the prompt is due and projections return.
-- [ ] A "still late" answer is rejected for a cycle that is not active, or not in `GHOST` (409).
+- [x] `ghostPromptDue` is true in `GHOST` with no answer, and false outside `GHOST`.
+- [x] After a "still late" answer, projections, projected cycle day, and projected phase are empty, and the prompt is not due.
+- [x] On `late_confirmed_on` + P − 1 the answer is still in effect; on `late_confirmed_on` + P the prompt is due and projections return.
+- [x] A "still late" answer is rejected for a cycle that is not active, or not in `GHOST` (409).
+  - Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` (also 404 for a missing cycle).
 - [ ] A period start or end can be logged while the answer is in effect.
-- [ ] `daysLate` is 0 up to the expected date and counts from the day after.
+- [x] `daysLate` is 0 up to the expected date and counts from the day after.
+  - Covered by `PredictionEngineTest` and `PredictionServiceTest`. Logging a period while the answer is in effect has no check that blocks it, but no test covers it yet.
 
 ### Uncertain start dates and corrections (Milestone 3)
 

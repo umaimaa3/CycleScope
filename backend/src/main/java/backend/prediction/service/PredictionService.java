@@ -45,10 +45,9 @@ public class PredictionService {
 
     // Determines which confirmed period start date should be used
     // as the reference point for generating the next prediction
-    private LocalDate findReferenceStartDate(CycleData cycleData) {
-
-        Optional<CycleHistory> currentCycle =
-                cycleHistoryService.getCurrentCycle();
+    private LocalDate findReferenceStartDate(
+            CycleData cycleData,
+            Optional<CycleHistory> currentCycle) {
 
         // Once an actual cycle exists, use its confirmed start date
         if (currentCycle.isPresent() &&
@@ -90,7 +89,8 @@ public class PredictionService {
         int predictedCycleLength,
         int predictedPeriodLength, 
         LocalDate predictedStartDate, 
-        LocalDate predictedEndDate) {
+        LocalDate predictedEndDate,
+        LocalDate lateConfirmedOn) {
 
         LocalDate today = LocalDate.now(clock);
 
@@ -128,9 +128,25 @@ public class PredictionService {
                         predictedCycleLength
                 );
 
+        // In GHOST, a "still late" answer hides projections for one predicted
+        // cycle length; outside its effect, the Ghost prompt is due
+        boolean stillLateAnswerInEffect =
+                predictionState == PredictionState.GHOST &&
+                PredictionEngine.isStillLateAnswerInEffect(
+                        lateConfirmedOn,
+                        predictedCycleLength,
+                        today
+                );
+
+        boolean ghostPromptDue =
+                predictionState == PredictionState.GHOST && !stillLateAnswerInEffect;
+
+        boolean projectionsHidden = stillLateAnswerInEffect;
+
         // Projected future cycles, each with its projected period dates
-        List<ProjectedCycleDTO> projections =
-                PredictionEngine.calculateProjectedStartDates(
+        List<ProjectedCycleDTO> projections = projectionsHidden
+                ? List.of()
+                : PredictionEngine.calculateProjectedStartDates(
                                 referenceDate,
                                 predictedCycleLength,
                                 today)
@@ -145,7 +161,7 @@ public class PredictionService {
         Integer projectedCycleDay = null;
         String projectedPhase = null;
 
-        if (predictionState == PredictionState.GHOST) {
+        if (predictionState == PredictionState.GHOST && !projectionsHidden) {
 
             LocalDate ghostCycleStart =
                     PredictionEngine.calculateGhostCycleStartDate(
@@ -189,7 +205,9 @@ public class PredictionService {
                         today
                 ),
                 // Convert the 0-based ovulation day to the 1-based scale of cycleDay
-                PredictionEngine.calculateOvulationDayIndex(predictedCycleLength) + 1
+                PredictionEngine.calculateOvulationDayIndex(predictedCycleLength) + 1,
+                ghostPromptDue,
+                projectionsHidden
         );
     }
 
@@ -200,9 +218,14 @@ public class PredictionService {
         // Retrieve the user's cycle configuration
         CycleData cycleData = cycleService.getCycleData();
 
+        // Read the active cycle once; it supplies the reference start
+        // and any "still late" answer
+        Optional<CycleHistory> currentCycle =
+                cycleHistoryService.getCurrentCycle();
+
         // Determine the confirmed date to use as the prediction reference
         LocalDate referenceDate =
-                findReferenceStartDate(cycleData);
+                findReferenceStartDate(cycleData, currentCycle);
 
         // Determine the cycle and period lengths used for prediction
         int predictedCycleLength =
@@ -231,7 +254,8 @@ public class PredictionService {
                 predictedCycleLength,
                 predictedPeriodLength,
                 predictedStartDate, 
-                predictedEndDate
+                predictedEndDate,
+                currentCycle.map(CycleHistory::getLateConfirmedOn).orElse(null)
         );
     }
 }
