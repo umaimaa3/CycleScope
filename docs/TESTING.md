@@ -170,6 +170,7 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
 - [x] Completed-cycle days are confirmed, with phases from that cycle's actual lengths and period days from the logged start through the logged end.
 - [x] A completed cycle with no logged end marks only its start day as a period day.
 - [x] Active-cycle days up to today are confirmed; days after the expected date are late days.
+- [x] In `GHOST`, days from the start of the projected cycle containing today are projected and still marked late, matching the projected cycle day.
 - [x] With no period end logged, the active cycle's later period days are projected.
 - [x] Future days are projected and match the prediction's projections in each state.
 - [x] No future days are projected while a "still late" answer is in effect.

@@ -7,6 +7,7 @@ import backend.prediction.dto.CalendarDayDTO;
 import backend.prediction.dto.CyclePredictionDTO;
 import backend.prediction.dto.ProjectedCycleDTO;
 import backend.prediction.engine.PredictionEngine;
+import backend.prediction.engine.PredictionState;
 import backend.service.CycleHistoryService;
 import org.springframework.stereotype.Service;
 
@@ -147,13 +148,25 @@ public class CalendarDayService {
     }
 
     // Today or earlier in the active cycle: confirmed phase from the actual
-    // cycle day, with late days marked
+    // cycle day, with late days marked.
+    //
+    // Exception: in GHOST, days from the start of the projected cycle that
+    // contains today are shown as projected, so the calendar matches the
+    // Dashboard's projected cycle day. They are still marked late.
     private CalendarDayDTO activeCycleDay(
             LocalDate date,
             LocalDate today,
             LocalDate cycleStart,
             Optional<CycleHistory> activeCycle,
             CyclePredictionDTO prediction) {
+
+        boolean lateDay = date.isAfter(prediction.getExpectedStartDate());
+
+        Optional<ProjectedCycleDTO> ghostCycle = currentGhostCycle(prediction);
+
+        if (ghostCycle.isPresent() && !date.isBefore(ghostCycle.get().startDate())) {
+            return projectedCycleDay(date, ghostCycle.get(), prediction, lateDay);
+        }
 
         int dayIndex = (int) ChronoUnit.DAYS.between(cycleStart, date);
 
@@ -162,13 +175,10 @@ public class CalendarDayService {
                 periodLengthForActivePhase(activeCycle, prediction),
                 prediction.getCycleLength());
 
-        boolean lateDay = date.isAfter(prediction.getExpectedStartDate());
-
         ActivePeriod period = activeCyclePeriod(dayIndex, activeCycle, prediction);
 
-        // Today can also be a projected period day: in EXTENDED the next
-        // projected period starts today, and in GHOST the projected cycle
-        // containing today may be in its period
+        // In EXTENDED, today is also a projected period day, because the
+        // next projected period starts today
         if (!period.periodDay && date.equals(today) &&
                 isInProjectedPeriod(date, prediction)) {
             period = new ActivePeriod(true, true);
@@ -190,9 +200,6 @@ public class CalendarDayService {
             return CalendarDayDTO.empty(date);
         }
 
-        int predictedCycleLength = prediction.getCycleLength();
-        int predictedPeriodLength = prediction.getPeriodLength();
-
         Optional<ProjectedCycleDTO> projectedCycle = prediction.getProjections()
                 .stream()
                 .filter(projection -> !date.isBefore(projection.startDate()))
@@ -200,19 +207,7 @@ public class CalendarDayService {
 
         if (projectedCycle.isPresent()) {
 
-            ProjectedCycleDTO projection = projectedCycle.get();
-            int dayIndex = (int) ChronoUnit.DAYS.between(projection.startDate(), date);
-
-            // Nothing beyond the last projected cycle
-            if (dayIndex >= predictedCycleLength) {
-                return CalendarDayDTO.empty(date);
-            }
-
-            String phase = PredictionEngine.calculatePhase(
-                    dayIndex, predictedPeriodLength, predictedCycleLength);
-            boolean periodDay = !date.isAfter(projection.periodEndDate());
-
-            return new CalendarDayDTO(date, phase, true, periodDay, periodDay, false);
+            return projectedCycleDay(date, projectedCycle.get(), prediction, false);
         }
 
         // Remaining days of the active cycle, before its expected date
@@ -221,11 +216,45 @@ public class CalendarDayService {
         String phase = PredictionEngine.calculatePhase(
                 dayIndex,
                 periodLengthForActivePhase(activeCycle, prediction),
-                predictedCycleLength);
+                prediction.getCycleLength());
 
         ActivePeriod period = activeCyclePeriod(dayIndex, activeCycle, prediction);
 
         return new CalendarDayDTO(date, phase, true, period.periodDay, period.projected, false);
+    }
+
+    // A day inside a projected cycle: projected phase and period days
+    private CalendarDayDTO projectedCycleDay(
+            LocalDate date,
+            ProjectedCycleDTO projection,
+            CyclePredictionDTO prediction,
+            boolean lateDay) {
+
+        int predictedCycleLength = prediction.getCycleLength();
+        int dayIndex = (int) ChronoUnit.DAYS.between(projection.startDate(), date);
+
+        // Nothing beyond the last projected cycle
+        if (dayIndex >= predictedCycleLength) {
+            return CalendarDayDTO.empty(date);
+        }
+
+        String phase = PredictionEngine.calculatePhase(
+                dayIndex, prediction.getPeriodLength(), predictedCycleLength);
+        boolean periodDay = !date.isAfter(projection.periodEndDate());
+
+        return new CalendarDayDTO(date, phase, true, periodDay, periodDay, lateDay);
+    }
+
+    // In GHOST, the first projection is the projected cycle containing today.
+    // Empty outside GHOST, and while a "still late" answer hides projections
+    private Optional<ProjectedCycleDTO> currentGhostCycle(CyclePredictionDTO prediction) {
+
+        if (prediction.getPredictionState() != PredictionState.GHOST ||
+                prediction.getProjections().isEmpty()) {
+            return Optional.empty();
+        }
+
+        return Optional.of(prediction.getProjections().get(0));
     }
 
     // Same rule as the prediction's phase, so the calendar and Dashboard agree

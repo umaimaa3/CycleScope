@@ -199,7 +199,7 @@ The calendar gets per-day information from `GET /api/calendar-days?from=â€¦&to=â
 | Date | What it shows |
 |---|---|
 | In a completed cycle | Confirmed. Phases use that cycle's actual cycle length and actual period length (or the predicted period length if no end was logged). Period days are the logged start through the logged end, or only the start day if no end was logged. |
-| In the active cycle, up to today | Confirmed phase from the actual cycle day. Days after the expected date are late days. If no period end is logged, period days after the start are projected, using the predicted period length. |
+| In the active cycle, up to today | Confirmed phase from the actual cycle day. Days after the expected date are late days. If no period end is logged, period days after the start are projected, using the predicted period length. In `GHOST`, days from the start of the projected cycle containing today are projected instead (still marked late), so the calendar matches the projected cycle day on the Dashboard. |
 | After today | Projected, from the projections above and the remaining days of the active cycle. Nothing is projected while a "still late" answer is in effect. |
 | Before the first logged cycle | Nothing. |
 

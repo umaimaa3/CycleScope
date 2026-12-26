@@ -220,23 +220,53 @@ class CalendarDayServiceTest {
     }
 
     @Test
-    void ghostPastDaysStayConfirmedAndFutureDaysFollowThePivotTimeline() {
+    void ghostShowsTheCurrentProjectedCycleFromItsStart() {
 
         // Started 50 days ago: GHOST. The pivot (expected date) was 22 days
-        // ago, so the next projected period starts in 6 days
+        // ago and starts the projected cycle containing today; the next
+        // projected period starts in 6 days
         activeCycle(1, TODAY.minusDays(50));
         givenPredictionInputs(LocalDate.of(2025, 12, 1));
 
         List<CalendarDayDTO> days = calendarDayService()
-                .getCalendarDays(TODAY.minusDays(22), TODAY.minusDays(22).plusDays(41));
+                .getCalendarDays(TODAY.minusDays(23), TODAY.minusDays(23).plusDays(41));
 
-        // Past days ignore the Ghost timeline
-        assertDay(on(days, TODAY.minusDays(22)), "Luteal", false, false, false, false);
-        assertDay(on(days, TODAY.minusDays(21)), "Luteal", false, false, false, true);
-        assertDay(on(days, TODAY), "Luteal", false, false, false, true);
+        // Before the current projected cycle: confirmed only
+        assertDay(on(days, TODAY.minusDays(23)), "Luteal", false, false, false, false);
 
+        // The current projected cycle, including its past days, is projected;
+        // days after the expected date are still marked late
+        assertDay(on(days, TODAY.minusDays(22)), "Menstrual", true, true, true, false);
+        assertDay(on(days, TODAY.minusDays(21)), "Menstrual", true, true, true, true);
+        assertDay(on(days, TODAY.minusDays(17)), "Follicular", true, false, false, true);
+        assertDay(on(days, TODAY), "Luteal", true, false, false, true);
+
+        // Future days follow the pivot timeline
         assertDay(on(days, TODAY.plusDays(5)), "Luteal", true, false, false, false);
         assertDay(on(days, TODAY.plusDays(6)), "Menstrual", true, true, true, false);
+    }
+
+    @Test
+    void ghostCalendarMatchesTheProjectedCycleDayWhenTheProjectedPeriodStartedYesterday() {
+
+        // Started 57 days ago with P = 28: the projected cycle containing
+        // today started yesterday, so the projected cycle day is 2
+        activeCycle(1, TODAY.minusDays(57));
+        givenPredictionInputs(LocalDate.of(2025, 12, 1));
+
+        Clock fixedClock = Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+        PredictionService predictionService = new PredictionService(
+                cycleService, cycleHistoryService, historicalStatisticsService, fixedClock);
+        CalendarDayService service =
+                new CalendarDayService(cycleHistoryService, predictionService, fixedClock);
+
+        assertEquals(2, predictionService.generateNextPrediction().getProjectedCycleDay());
+
+        List<CalendarDayDTO> days = service.getCalendarDays(TODAY.minusDays(2), TODAY);
+
+        assertDay(on(days, TODAY.minusDays(2)), "Luteal", false, false, false, true);
+        assertDay(on(days, TODAY.minusDays(1)), "Menstrual", true, true, true, true);
+        assertDay(on(days, TODAY), "Menstrual", true, true, true, true);
     }
 
     @Test
