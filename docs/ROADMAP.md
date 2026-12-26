@@ -127,12 +127,14 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - Helper done: `src/services/apiClient.js` throws an `ApiError` with the backend's `ProblemDetail` message, and all services use it (`apiClient.test.js`). Pages do not yet display errors or loading states.
 - [x] Dashboard: show the confirmed cycle start, prediction state, days late, and the `GHOST` phase display; fix `PhaseTimeline` on late cycles and use the backend's ovulation day.
   - The Dashboard now uses only the prediction (no longer `CycleData`), shows load and symptom errors, and passes the estimated phase to the nutrition plate in `GHOST`. `PhaseTimeline` uses `ovulationDay` and `phasePeriodLength` from the backend and keeps its marker inside the bar. Covered by `DashboardPage.test.jsx` and `PhaseTimeline.test.jsx` with mocked services. Checked in a browser on 2026-12-26 against the development database (`GHOST`); this led to showing one period line per state.
-- [ ] Dashboard: show the Ghost prompt, asking for a missing period end before the new period start.
+- [x] Dashboard: show the Ghost prompt, asking for a missing period end before the new period start.
+  - `GhostPrompt` appears while `ghostPromptDue` is true. "It's still late" records the answer; "It started, I didn't log it" asks for the late cycle's period end (with "Skip, I don't remember") and then the new start (with "Not sure about this date"). With no cycle history, only logging a start is offered. The Dashboard reloads the prediction after saving. Covered by `GhostPrompt.test.jsx` and `DashboardPage.test.jsx` with mocked services; not yet checked in a browser.
 - [ ] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.
 - [ ] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.
   - While a "still late" answer is in effect, show a note explaining that no estimates are shown (decided on 2026-12-25).
 - [ ] Calendar: tap a date to log a period start (with "not sure about this date") or end, or add a calendar event; undo the latest start and clear the period end.
 - [ ] Dashboard: add a "Log period" button that opens the calendar with today selected.
+  - Moved to the calendar work, because it needs the calendar's date panel.
 - [ ] Fix the pre-existing lint errors in files that are changed.
 - [ ] Test frontend behavior against backend responses.
 

@@ -215,7 +215,8 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
 - [ ] Existing API consumers continue to work after changes.
 - [x] The Dashboard shows the projected phase as an estimate in `GHOST`, with the actual cycle day and days late.
   - `DashboardPage.test.jsx` covers `NORMAL`, `EXTENDED`, `GHOST`, a "still late" answer, and a load error, with mocked services.
-- [ ] The Ghost prompt asks for a missing period end before the new period start.
+- [x] The Ghost prompt asks for a missing period end before the new period start.
+  - `GhostPrompt.test.jsx`, which also covers skipping the end, an end already logged, no cycle history, the "still late" answer, and a backend error.
 - [x] `PhaseTimeline` stays within the bar on a late cycle.
   - `PhaseTimeline.test.jsx`, which also checks the phase segments against the backend's ovulation day.
 - [ ] Period actions are offered only for today and past dates.

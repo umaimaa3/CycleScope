@@ -1,12 +1,20 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DashboardPage from "./DashboardPage";
 import { getPrediction } from "../services/predictionService";
 import { getSymptomLogs } from "../services/symptomLogService";
 import { ApiError } from "../services/apiClient";
+import { recordStillLate } from "../services/cycleHistoryService";
 
 vi.mock("../services/predictionService", () => ({ getPrediction: vi.fn() }));
+vi.mock("../services/cycleHistoryService", () => ({
+  getCurrentCycle: vi.fn(() => Promise.resolve({ id: 1, actualStartDate: "2026-08-02" })),
+  recordPeriodEnd: vi.fn(),
+  recordPeriodStart: vi.fn(),
+  recordStillLate: vi.fn(() => Promise.resolve({})),
+}));
 vi.mock("../services/symptomLogService", () => ({
   getSymptomLogs: vi.fn(),
   addSymptomLog: vi.fn(),
@@ -129,6 +137,40 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Estimated Cycle Progress")).toBeInTheDocument();
     expect(screen.getByText("Based on your estimated phase.")).toBeInTheDocument();
     expect(screen.getByText("Nutrition for Menstrual")).toBeInTheDocument();
+  });
+
+  it("shows the Ghost prompt when due and reloads the prediction after an answer", async () => {
+    const ghost = prediction({
+      cycleDay: 147,
+      phase: "Luteal",
+      predictionState: "GHOST",
+      expectedStartDate: "2026-08-30",
+      daysLate: 118,
+      projectedCycleDay: 2,
+      projectedPhase: "Menstrual",
+      ghostPromptDue: true,
+    });
+    const answered = { ...ghost, projectedCycleDay: null, projectedPhase: null,
+      projections: [], ghostPromptDue: false, projectionsHidden: true };
+    getPrediction.mockResolvedValueOnce(ghost).mockResolvedValueOnce(answered);
+
+    renderDashboard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "It's still late" }));
+
+    expect(recordStillLate).toHaveBeenCalledWith(1);
+    expect(await screen.findByText("No estimate is shown while your period is late.")).toBeInTheDocument();
+    expect(screen.queryByText(/Has it started\?/)).not.toBeInTheDocument();
+    expect(getPrediction).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not show the Ghost prompt when it is not due", async () => {
+    getPrediction.mockResolvedValue(prediction());
+
+    renderDashboard();
+
+    await screen.findByText("Current Phase: Follicular");
+    expect(screen.queryByText(/Has it started\?/)).not.toBeInTheDocument();
   });
 
   it("shows the actual phase and no estimate while a still-late answer is in effect", async () => {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import PhaseTimeline from "../components/PhaseTimeline";
+import GhostPrompt from "../components/GhostPrompt";
 import NutritionPlate from "../components/nutrition/NutritionPlate";
 import { phaseInfo } from "../data/phaseInfo";
 import { Link } from "react-router-dom";
@@ -64,6 +65,9 @@ function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
+  // Incremented to reload the prediction after a period is logged
+  const [reloadCount, setReloadCount] = useState(0);
+
   const [symptomLogs, setSymptomLogs] = useState([]);
   const [pendingSymptom, setPendingSymptom] = useState(null);
   const [editingLog, setEditingLog] = useState(null);
@@ -100,7 +104,7 @@ function DashboardPage() {
       }
     }
     loadData();
-  }, []);
+  }, [reloadCount]);
 
   if (loading) {
     return <p style={{ padding: "2rem" }}>Loading cycle data...</p>;
@@ -191,6 +195,13 @@ function DashboardPage() {
           <p>Cycle Start Date: {formatDate(prediction.cycleStartDate)}</p>
           <p>Predicted Cycle Length: {pluralDays(prediction.cycleLength)}</p>
           <ExpectedPeriod prediction={prediction} />
+
+          {prediction.ghostPromptDue && (
+            <GhostPrompt
+              prediction={prediction}
+              onChange={() => setReloadCount((count) => count + 1)}
+            />
+          )}
 
           <Link to="/setup">
             <button
