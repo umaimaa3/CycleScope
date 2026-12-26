@@ -79,6 +79,7 @@ When a new actual period start is recorded, the previous active cycle is complet
 - Use completed, non-anomalous cycles.
 - Use the five most recent eligible cycles.
 - Weight more recent observations more heavily.
+- Give half weight to measurements that depend on an uncertain start date (see "Uncertain start dates" below).
 - Require at least three eligible measurements before replacing configured fallback values.
 - Calculate cycle-length and period-length averages independently.
 
@@ -142,16 +143,68 @@ A cycle is marked anomalous **when it is completed**, not when Ghost mode is ent
 - This gives the same historical statistics as marking on Ghost entry, because only completed cycles are used for statistics.
 - The unused `CycleHistoryService.markCurrentCycleAsAnomaly()` is removed.
 
-### Ghost prompt and late-cycle corrections (Milestone 3)
+### Ghost prompt and late-cycle corrections (decided)
 
-When the active cycle is in `GHOST`, the frontend shows a prompt asking whether the period is still late or was not logged. Agreed so far:
+Decided on 2026-12-25 for Milestone 3. When the active cycle is in `GHOST`, the Dashboard shows a prompt asking whether the period has started or is still late.
 
 - A visitor who remembers when the period actually started logs it as a new period start with a past date. This completes the late cycle with its true length; if that length is below the threshold, it is not anomalous.
 - The prompt asks for the late cycle's missing period end **before** the new period start, because a period end can only be recorded for the active cycle.
 - A visitor who does not remember anything logs their next period when it arrives; the completed cycle is then flagged automatically.
-- A "still late" answer will hide projections. It needs a new stored field on the active cycle and is designed in Milestone 3.
-- A "not sure about this date" option when logging a period start, which flags the completed cycle as anomalous at the visitor's request, is designed in Milestone 3.
 - Calendar events are never affected by prediction state or projections.
+
+### "Still late" answer (decided)
+
+- The answer is stored as a nullable date on the active cycle (`late_confirmed_on`, added by a new migration), set to today when the visitor answers. It belongs to that cycle and has no effect once the cycle is completed.
+- While the answer is in effect, the state stays `GHOST`, but no projections, projected cycle day, or projected phase are returned. The Dashboard says the period is late and that no estimate is shown, and the calendar shows no projected days.
+- The answer is in effect for P days after it was given. From `late_confirmed_on` + P onwards, the prompt is shown again and projections return until the visitor answers again.
+- The visitor can log a period start or end at any time, whether or not the answer is in effect.
+- The backend decides whether the prompt is due and whether projections are hidden, and returns both in the prediction response.
+
+### Uncertain start dates (decided)
+
+- Whenever a period start is logged, the visitor can tick "not sure about this date". It is stored as `start_date_uncertain` on the new cycle.
+- An uncertain start date affects two measurements: the length of the cycle it completes, and the new cycle's own cycle and period lengths.
+- In historical statistics, a cycle length gets half weight if the cycle's own start or the next cycle's start is uncertain. A period length gets half weight if the cycle's own start is uncertain.
+- The half weight multiplies the existing recency weight. A half-weight measurement still counts towards the three-measurement minimum.
+- The anomaly rule takes priority: a cycle reaching P + 15 is excluded whether or not its start is uncertain. An uncertain start does not by itself make a cycle anomalous.
+
+### Correcting logged dates (decided)
+
+- **Undo the latest period start.** Deletes the active cycle and reopens the previous cycle: its status returns to `ACTIVE`, and its actual cycle length and anomaly flag are cleared. Its own period end, uncertainty flag, and "still late" answer are kept. If there is no previous cycle, the prediction falls back to `CycleData.lastPeriod`. Only the active cycle can be undone (409 otherwise). The UI asks for confirmation first.
+- **Clear the period end.** Removes the active cycle's period end and period length. Only the active cycle (409 otherwise).
+- Older cycles cannot be edited; larger corrections use the demo reset (Milestone 5).
+
+### Phase display while in `GHOST` (decided)
+
+- The Dashboard's main phase is the projected phase, labelled as an estimate, with the projected cycle day. Below it, the actual cycle day and the number of days late are shown, so the confirmed data stays visible.
+- Nutrition uses the projected phase in `GHOST`, labelled as an estimate.
+- While a "still late" answer is in effect, there is no projected phase, so the Dashboard and Nutrition show the actual phase with the late notice.
+- Outside `GHOST`, the actual phase is shown. In `EXTENDED`, the Dashboard also shows the number of days late.
+
+### Prediction API additions (Milestone 3)
+
+Added to `CyclePredictionDTO`, alongside the Milestone 2 fields:
+
+- `cycleStartDate`: S, so the Dashboard shows the confirmed start instead of `CycleData.lastPeriod`.
+- `daysLate`: the number of days after the expected date, 0 when not late.
+- `ovulationDay`: from `PredictionEngine`, so `PhaseTimeline` does not repeat the calculation.
+- `ghostPromptDue` and `projectionsHidden`: from the "still late" rules above.
+
+### Calendar (decided)
+
+The calendar gets per-day information from `GET /api/calendar-days?from=…&to=…` instead of calculating it in the browser. Requests are limited to 42 days, enough for one month grid. For each date it returns the phase, whether the date is a period day, whether each of those is confirmed or projected, and whether the date is a late day.
+
+| Date | What it shows |
+|---|---|
+| In a completed cycle | Confirmed. Phases use that cycle's actual cycle length and actual period length (or the predicted period length if no end was logged). Period days are the logged start through the logged end, or only the start day if no end was logged. |
+| In the active cycle, up to today | Confirmed phase from the actual cycle day. Days after the expected date are late days. If no period end is logged, period days after the start are projected, using the predicted period length. |
+| After today | Projected, from the projections above and the remaining days of the active cycle. Nothing is projected while a "still late" answer is in effect. |
+| Before the first logged cycle | Nothing. |
+
+- Projected days are shown with lighter colours, and projected period days with a lighter fill and a dashed outline. The legend explains the difference.
+- Visitors can move between months, from the month of the first logged cycle (or `CycleData.lastPeriod` with no history) to the month of the last projected period end.
+- Tapping a date opens a panel with "Log period start", "Log period end", and the existing "Add a task" (which creates a calendar event). Period actions are offered only for today and past dates. A start must be after the latest cycle's start; an end must be on or after the active cycle's start. The backend enforces the same rules.
+- The Dashboard's "Log period" button opens the calendar with today selected.
 
 ## 5. Feature B — Nutrition Insights
 
@@ -279,9 +332,6 @@ Prioritize completing, testing, and deploying the public demo and its cycle-trac
 
 Maintain an explicit list of unresolved questions, including:
 
-- How the Ghost prompt's "still late" answer is stored, and whether the prompt asks again later.
-- How the "not sure about this date" option is recorded when logging a period start.
-- What the frontend shows for phase while a cycle is in `GHOST` (actual "Luteal", the projected phase labelled as an estimate, or both).
 - Whether visitor-logged period starts that produce implausibly short cycles should be rejected, flagged, or allowed.
 - Task data model, scheduling algorithm, and planner UI.
 - Energy rating scale.

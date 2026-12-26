@@ -8,6 +8,8 @@
 - **Future Prediction:** A dynamically calculated estimate of a future period. It is not stored as a `CycleHistory` record.
 - **Ghost Projection:** A hypothetical timeline used when a cycle extends beyond the app's defined threshold. It does not represent a confirmed biological event and is never persisted as actual cycle history.
 - **Anomalous Cycle:** A cycle excluded from historical prediction statistics under the app's anomaly-handling rules. A cycle is marked anomalous when it is completed with an actual cycle length of at least the predicted cycle length plus 15 days, the same comparison as the `GHOST` state. It remains part of confirmed history.
+- **Uncertain Start Date:** A period start logged with "not sure about this date" (`start_date_uncertain`). Measurements that depend on it get half weight in historical statistics. It does not make a cycle anomalous.
+- **Undo Period Start:** Deleting the active cycle and reopening the previous cycle as `ACTIVE`, used to correct a wrongly logged period start.
 
 ## Prediction Behavior
 
@@ -23,6 +25,11 @@
 - **Extended Cycle:** An active cycle in the `EXTENDED` state: the period is late, but the Ghost threshold has not been reached.
 - **Ghost Cycle:** An active cycle in the `GHOST` state, for which Ghost projections are shown.
 - **Actual Cycle Day:** The 1-based number of days since the active cycle's confirmed start. It keeps increasing when a cycle is late and never wraps.
+- **Days Late:** The number of days from the expected period date to today, 0 when the period is not late.
+- **Late Day:** A day of the active cycle after its expected period date.
+- **Still-Late Answer:** A visitor's answer to the Ghost prompt that the period has not started (`late_confirmed_on`). It hides projections for one predicted cycle length, after which the prompt is shown again.
+- **Ghost Prompt:** The Dashboard prompt shown in the `GHOST` state, asking whether the period has started or is still late.
+- **Projected Day:** A calendar date whose phase or period information is an estimate rather than confirmed. Shown in lighter colours.
 - **Projected Cycle Day:** The 1-based cycle day within the projected cycle that contains today, on the hypothetical timeline calculated from the virtual pivot. It restarts at 1 with each projected cycle. Only calculated in the `GHOST` state, and kept separate from the actual cycle day.
 
 ## Demo

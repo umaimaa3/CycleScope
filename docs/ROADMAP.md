@@ -100,21 +100,30 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 
 ## Milestone 3 — Cycle Frontend and Calendar
 
-### Frontend integration
-- [ ] Audit current cycle-related UI and API integration.
-- [ ] Provide per-day cycle information for the calendar from the backend, and remove the frontend phase calculation in `src/utils/phaseUtils.js` once unused.
-- [ ] Show the active cycle's confirmed start on the Dashboard instead of `CycleData.lastPeriod`.
-- [ ] Add period start and period end logging to the UI.
-- [ ] Connect prediction-state data to the frontend.
-- [ ] Display actual and projected information distinctly.
-- [ ] Display Ghost projections without implying they are confirmed.
-- [ ] Show a Ghost prompt asking whether the period is still late or was not logged (`PROJECT_SPEC.md` Section 4).
-  - Ask for the late cycle's missing period end before the new period start.
-  - Design the "still late" answer (hides projections; needs a stored field on the active cycle).
-  - Design the "not sure about this date" option when logging a period start.
-- [ ] Decide how phase is shown while a cycle is in `GHOST`.
-- [ ] Integrate predictions into the calendar where appropriate.
-- [ ] Handle loading, empty, and error states.
+### Decisions
+- [x] Audit current cycle-related UI and API integration.
+  - Completed on 2026-12-25. Findings are the known gaps in `ARCHITECTURE.md` Section 1. The Dashboard also ignores every Milestone 2 field, and `PhaseTimeline`'s marker runs past the end of the bar on a late cycle.
+- [x] Decide the calendar data, Ghost phase display, "still late" answer, uncertain start dates, corrections, and frontend test framework.
+  - Decided on 2026-12-25 (`PROJECT_SPEC.md` Section 4, `ARCHITECTURE.md` Sections 3 and 7).
+
+### Backend
+- [ ] Add `cycleStartDate`, `daysLate`, and `ovulationDay` to the prediction response.
+- [ ] Add the `late_confirmed_on` and `start_date_uncertain` columns with a migration.
+- [ ] Record a "still late" answer, and return `ghostPromptDue` and `projectionsHidden`.
+- [ ] Accept "not sure about this date" when logging a period start, and give half weight to dependent measurements in historical statistics.
+- [ ] Undo the latest period start (reopening the previous cycle) and clear the active cycle's period end.
+- [ ] Add `GET /api/calendar-days` with confirmed, projected, and late days.
+
+### Frontend
+- [ ] Add Vitest and React Testing Library, and an `npm test` script.
+- [ ] Add a shared fetch helper that shows backend error messages, and handle loading, empty, and error states.
+- [ ] Dashboard: show the confirmed cycle start, prediction state, days late, and the `GHOST` phase display; fix `PhaseTimeline` on late cycles and use the backend's ovulation day.
+- [ ] Dashboard: show the Ghost prompt, asking for a missing period end before the new period start.
+- [ ] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.
+- [ ] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.
+- [ ] Calendar: tap a date to log a period start (with "not sure about this date") or end, or add a calendar event; undo the latest start and clear the period end.
+- [ ] Dashboard: add a "Log period" button that opens the calendar with today selected.
+- [ ] Fix the pre-existing lint errors in files that are changed.
 - [ ] Test frontend behavior against backend responses.
 
 ### Cycle feature hardening

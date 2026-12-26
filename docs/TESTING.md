@@ -22,7 +22,7 @@ Before substantial implementation:
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
   - Database-dependent tests need a running local PostgreSQL server, `DB_PASSWORD`, and an existing `cyclescope_test` database (`CREATE DATABASE cyclescope_test;`). Flyway applies the migrations to it automatically. Tests never connect to the `cyclescope` development database.
 - [x] Identify the frontend test framework and run command.
-  - No frontend test framework is installed. `npm run build` and `npm run lint` are the available frontend checks. Choosing a framework is deferred to Milestone 3, the first frontend milestone.
+  - No frontend test framework is installed. `npm run build` and `npm run lint` are the available frontend checks. On 2026-12-25, Vitest and React Testing Library were chosen for Milestone 3, to be run with `npm test`; not yet installed.
 - [x] Run existing tests.
   - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`, which at that time ran against the development database without changing its schema. Since 2026-11-14, tests use the separate `cyclescope_test` database.
 - [x] Run relevant builds.
@@ -141,6 +141,37 @@ Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the pred
 
 Date-dependent tests use a fixed `Clock` rather than the system date.
 
+### Ghost prompt and "still late" (Milestone 3)
+
+- [ ] `ghostPromptDue` is true in `GHOST` with no answer, and false outside `GHOST`.
+- [ ] After a "still late" answer, projections, projected cycle day, and projected phase are empty, and the prompt is not due.
+- [ ] On `late_confirmed_on` + P − 1 the answer is still in effect; on `late_confirmed_on` + P the prompt is due and projections return.
+- [ ] A "still late" answer is rejected for a cycle that is not active, or not in `GHOST` (409).
+- [ ] A period start or end can be logged while the answer is in effect.
+- [ ] `daysLate` is 0 up to the expected date and counts from the day after.
+
+### Uncertain start dates and corrections (Milestone 3)
+
+- [ ] A period start logged as uncertain stores `start_date_uncertain` on the new cycle and does not flag the completed cycle as anomalous.
+- [ ] A cycle length gets half weight when its own start or the next cycle's start is uncertain; a period length only when its own start is uncertain.
+- [ ] A half-weight measurement counts towards the three-measurement minimum.
+- [ ] An anomalous cycle is excluded whether or not its start is uncertain.
+- [ ] Undoing the latest start deletes the active cycle and reopens the previous cycle as `ACTIVE`, with its cycle length and anomaly flag cleared and its other fields kept.
+- [ ] Undoing the only cycle leaves no history, and predictions fall back to `CycleData.lastPeriod`.
+- [ ] Undoing or clearing the period end of a cycle that is not active returns 409.
+
+## 5a. Calendar Days (Milestone 3)
+
+- [ ] Completed-cycle days are confirmed, with phases from that cycle's actual lengths and period days from the logged start through the logged end.
+- [ ] A completed cycle with no logged end marks only its start day as a period day.
+- [ ] Active-cycle days up to today are confirmed; days after the expected date are late days.
+- [ ] With no period end logged, the active cycle's later period days are projected.
+- [ ] Future days are projected and match the prediction's projections in each state.
+- [ ] No future days are projected while a "still late" answer is in effect.
+- [ ] Dates before the first logged cycle return nothing.
+- [ ] Ranges over 42 days, or with `from` after `to`, are rejected (400).
+- [ ] Calendar events are unaffected by any of the above.
+
 ## 6. Demo Sessions and Scenarios
 
 ### Isolation
@@ -173,6 +204,12 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
 - [ ] The frontend displays confirmed data and projections distinctly.
 - [ ] Cycle calculations are not duplicated in frontend components.
 - [ ] Existing API consumers continue to work after changes.
+- [ ] The Dashboard shows the projected phase as an estimate in `GHOST`, with the actual cycle day and days late.
+- [ ] The Ghost prompt asks for a missing period end before the new period start.
+- [ ] `PhaseTimeline` stays within the bar on a late cycle.
+- [ ] Period actions are offered only for today and past dates.
+- [ ] Undoing a period start asks for confirmation.
+- [ ] Backend error messages are shown on the page.
 
 ## 8. Nutrition Insights
 

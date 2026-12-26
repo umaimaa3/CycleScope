@@ -100,6 +100,13 @@ Prediction state is derived on each request and is never stored. Anomaly flags a
 - `PredictionService` gathers the inputs and builds the DTO. It performs no writes.
 - `CycleHistoryService.recordPeriodStart` gets the predicted cycle length from `HistoricalStatisticsService` before completing the active cycle and sets the anomaly flag through the engine's threshold function.
 
+**Milestone 3 additions (decided, not implemented).** Rules are in `PROJECT_SPEC.md` Section 4.
+
+- Calendar days come from a new `GET /api/calendar-days` endpoint. Its service reads cycle history and the prediction and uses `PredictionEngine` for phases, so the frontend calculates nothing.
+- The "still late" answer (`late_confirmed_on`) and `start_date_uncertain` are new nullable or defaulted `cycle_history` columns, added by a new migration. They are visitor input, not derived prediction state. `PredictionService` reads `late_confirmed_on` to decide `ghostPromptDue` and `projectionsHidden`, and still makes no writes.
+- `HistoricalStatisticsService` multiplies the recency weight by one half for measurements that depend on an uncertain start date.
+- New `CycleHistoryController` actions: record a "still late" answer, undo the latest period start, and clear the active cycle's period end. All of them act only on the active cycle and return 409 otherwise. Undoing a start deletes one row, the active cycle, and is the only visitor-triggered deletion of cycle history.
+
 ## 4. Demo Sessions and Data Isolation
 
 **Status: agreed direction, not implemented.** Exact class, table, and column names are decided during implementation.
@@ -135,7 +142,7 @@ The session identifier is a random, unguessable value. It isolates visitors' fic
 - The backend gets "today" from an injected `java.time.Clock` (provided by `ClockConfig`) rather than calling `LocalDate.now()` directly. This makes date boundaries and scenarios testable with a fixed clock. Implemented for `PredictionService` and `CycleService`; new date-dependent code should follow the same pattern.
 - "Today" should match the visitor's local date. The proposed approach is for the frontend to send the visitor's IANA time zone and for the backend to calculate the date in that zone. Only the time zone comes from the browser; date calculations stay in the backend.
 - Dates that are stored or compared use `LocalDate`, not display strings. Implemented for all current entities. The API exchanges dates as `YYYY-MM-DD`; the frontend formats the browser's local date with `toIsoDate()` in `src/utils/dateUtils.js`.
-- The Calendar page should get per-day cycle information (phase, confirmed or projected period days, and prediction state) from a backend endpoint instead of calculating it in the frontend.
+- The Calendar page should get per-day cycle information (phase, confirmed or projected period days, and late days) from a backend endpoint instead of calculating it in the frontend. Decided for Milestone 3: `GET /api/calendar-days?from=…&to=…`, at most 42 days per request (Section 3).
 
 ## 6. Database and Entity Changes
 
@@ -172,6 +179,11 @@ The frontend should:
 - Indicate that all demo data is fictional and not medical advice.
 
 The frontend should not independently recalculate cycle day, phase, Ghost thresholds, historical averages, energy patterns, or schedules when those are backend responsibilities.
+
+Decided for Milestone 3:
+
+- API calls go through a small shared fetch helper that checks each response and shows the backend's `ProblemDetail` `detail` message on the page. Milestone 8 extends it to send the demo session header.
+- Frontend tests use Vitest and React Testing Library (development dependencies only), run with `npm test`.
 
 Inspect existing components and API calls before changing the frontend.
 
