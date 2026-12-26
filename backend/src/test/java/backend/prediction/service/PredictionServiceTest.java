@@ -105,6 +105,12 @@ class PredictionServiceTest {
                 prediction.getProjections());
         assertNull(prediction.getProjectedCycleDay());
         assertNull(prediction.getProjectedPhase());
+
+        // Milestone 3 fields: the confirmed start, not the onboarding date
+        assertEquals(LocalDate.of(2026, 10, 1), prediction.getCycleStartDate());
+        assertEquals(0, prediction.getDaysLate());
+        // 0-based day 16 of a 30-day cycle, returned 1-based
+        assertEquals(17, prediction.getOvulationDay());
     }
 
     @Test
@@ -118,6 +124,7 @@ class PredictionServiceTest {
 
         assertEquals(6, prediction.getCycleDay());
         assertEquals(LocalDate.of(2026, 11, 2), prediction.getPredictedStartDate());
+        assertEquals(LocalDate.of(2026, 10, 5), prediction.getCycleStartDate());
     }
 
     @Test
@@ -156,6 +163,7 @@ class PredictionServiceTest {
         assertEquals(PredictionState.EXTENDED, prediction.getPredictionState());
         assertEquals(LocalDate.of(2026, 9, 29), prediction.getExpectedStartDate());
         assertEquals(LocalDate.of(2026, 10, 14), prediction.getGhostThresholdDate());
+        assertEquals(11, prediction.getDaysLate());
 
         // While late, the next projected period starts today
         assertEquals(3, prediction.getProjections().size());
@@ -177,6 +185,7 @@ class PredictionServiceTest {
 
         assertEquals(TODAY, prediction.getExpectedStartDate());
         assertEquals(PredictionState.NORMAL, prediction.getPredictionState());
+        assertEquals(0, prediction.getDaysLate());
     }
 
     @Test
@@ -194,6 +203,7 @@ class PredictionServiceTest {
         assertEquals(44, prediction.getCycleDay());
         assertEquals("Luteal", prediction.getPhase());
         assertEquals(TODAY.minusDays(15), prediction.getPredictedStartDate());
+        assertEquals(15, prediction.getDaysLate());
 
         // The Ghost timeline starts at the virtual pivot, 15 days ago
         assertEquals(16, prediction.getProjectedCycleDay());

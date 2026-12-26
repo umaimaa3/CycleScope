@@ -111,12 +111,28 @@ public class PredictionEngine {
         return diffDays;
     }
 
+    // Estimates the 0-based ovulation day as 14 days before the expected
+    // next period, while enforcing a minimum cycle-day position of 10
+    public static int calculateOvulationDayIndex(int cycleLength) {
+        return Math.max(cycleLength - 14, 10);
+    }
+
+    // Number of days after the expected period date, or 0 when the period is not late
+    public static int calculateDaysLate(
+            LocalDate referenceStartDate,
+            int predictedCycleLength,
+            LocalDate today) {
+
+        LocalDate expectedDate = calculateNextPeriod(referenceStartDate, predictedCycleLength);
+        long daysLate = ChronoUnit.DAYS.between(expectedDate, today);
+
+        return (int) Math.max(daysLate, 0);
+    }
+
     // Determines the menstrual cycle phase from the 0-based cycle day
     public static String calculatePhase(int cycleDay, int periodLength, int cycleLength) {
 
-        // Estimate ovulation as 14 days before the expected next period
-        // while enforcing a minimum cycle-day position of 10
-        int ovulationDay = Math.max(cycleLength - 14, 10);
+        int ovulationDay = calculateOvulationDayIndex(cycleLength);
 
         // Days before the end of the user's period are classified as menstrual
         if (cycleDay < periodLength) {

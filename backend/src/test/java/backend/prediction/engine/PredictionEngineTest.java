@@ -142,4 +142,26 @@ class PredictionEngineTest {
         assertTrue(PredictionEngine.reachesGhostThreshold(43, 28));
         assertTrue(PredictionEngine.reachesGhostThreshold(44, 28));
     }
+
+    @Test
+    void daysLateIsZeroUntilTheDayAfterTheExpectedDate() {
+
+        // Expected date: START + 28
+        assertEquals(0, PredictionEngine.calculateDaysLate(START, 28, START.plusDays(10)));
+        assertEquals(0, PredictionEngine.calculateDaysLate(START, 28, START.plusDays(28)));
+        assertEquals(1, PredictionEngine.calculateDaysLate(START, 28, START.plusDays(29)));
+        assertEquals(15, PredictionEngine.calculateDaysLate(START, 28, START.plusDays(43)));
+    }
+
+    @Test
+    void ovulationDayIsFourteenDaysBeforeTheNextPeriodWithAMinimumOfTen() {
+
+        assertEquals(14, PredictionEngine.calculateOvulationDayIndex(28));
+        assertEquals(21, PredictionEngine.calculateOvulationDayIndex(35));
+        assertEquals(10, PredictionEngine.calculateOvulationDayIndex(24));
+        assertEquals(10, PredictionEngine.calculateOvulationDayIndex(20));
+
+        // The phase calculation uses the same day
+        assertEquals("Ovulation", PredictionEngine.calculatePhase(10, 5, 20));
+    }
 }

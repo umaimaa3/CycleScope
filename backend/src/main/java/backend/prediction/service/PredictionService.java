@@ -181,7 +181,15 @@ public class PredictionService {
                 ghostThresholdDate,
                 projectedCycleDay,
                 projectedPhase,
-                projections
+                projections,
+                referenceDate,
+                PredictionEngine.calculateDaysLate(
+                        referenceDate,
+                        predictedCycleLength,
+                        today
+                ),
+                // Convert the 0-based ovulation day to the 1-based scale of cycleDay
+                PredictionEngine.calculateOvulationDayIndex(predictedCycleLength) + 1
         );
     }
 

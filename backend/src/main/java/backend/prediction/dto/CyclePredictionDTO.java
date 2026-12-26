@@ -49,6 +49,15 @@ public class CyclePredictionDTO {
     // Hypothetical future cycles; never stored as cycle history
     private List<ProjectedCycleDTO> projections;
 
+    // Confirmed start of the active cycle, or CycleData.lastPeriod with no history
+    private LocalDate cycleStartDate;
+
+    // Days after the expected period date; 0 when the period is not late
+    private int daysLate;
+
+    // 1-based estimated ovulation day, on the same scale as cycleDay
+    private int ovulationDay;
+
     public CyclePredictionDTO() {
     }
     
@@ -56,7 +65,8 @@ public class CyclePredictionDTO {
     public CyclePredictionDTO(int cycleDayIndex, int cycleDay, String phase, int cycleLength, 
         int periodLength, LocalDate predictedStartDate, LocalDate predictedEndDate,
         PredictionState predictionState, LocalDate expectedStartDate, LocalDate ghostThresholdDate,
-        Integer projectedCycleDay, String projectedPhase, List<ProjectedCycleDTO> projections) {
+        Integer projectedCycleDay, String projectedPhase, List<ProjectedCycleDTO> projections,
+        LocalDate cycleStartDate, int daysLate, int ovulationDay) {
 
         this.cycleDayIndex = cycleDayIndex;
         this.cycleDay = cycleDay;
@@ -71,6 +81,9 @@ public class CyclePredictionDTO {
         this.projectedCycleDay = projectedCycleDay;
         this.projectedPhase = projectedPhase;
         this.projections = projections;
+        this.cycleStartDate = cycleStartDate;
+        this.daysLate = daysLate;
+        this.ovulationDay = ovulationDay;
     }
 
     public int getCycleDayIndex() { return cycleDayIndex; }
@@ -86,4 +99,7 @@ public class CyclePredictionDTO {
     public Integer getProjectedCycleDay() { return projectedCycleDay; }
     public String getProjectedPhase() { return projectedPhase; }
     public List<ProjectedCycleDTO> getProjections() { return projections; }
+    public LocalDate getCycleStartDate() { return cycleStartDate; }
+    public int getDaysLate() { return daysLate; }
+    public int getOvulationDay() { return ovulationDay; }
 }
