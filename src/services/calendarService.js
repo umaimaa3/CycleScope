@@ -1,36 +1,19 @@
-const API_URL = "http://localhost:8080/api/calendar-events";
+import { apiRequest } from "./apiClient";
 
-export async function getCalendarEvents() {
-  const response = await fetch(API_URL);
-  return response.json();
+const PATH = "/api/calendar-events";
+
+export function getCalendarEvents() {
+  return apiRequest(PATH);
 }
 
-export async function addCalendarEvent(eventDate, eventText) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ eventDate, eventText }),
-  });
-
-  return response.json();
+export function addCalendarEvent(eventDate, eventText) {
+  return apiRequest(PATH, { method: "POST", body: { eventDate, eventText } });
 }
 
-export async function updateCalendarEvent(id, eventText) {
-  const response = await fetch(`${API_URL}/${id}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ eventText }),
-  });
-
-  return response.json();
+export function updateCalendarEvent(id, eventText) {
+  return apiRequest(`${PATH}/${id}`, { method: "PUT", body: { eventText } });
 }
 
 export async function deleteCalendarEvent(id) {
-  await fetch(`${API_URL}/${id}`, {
-    method: "DELETE",
-  });
+  await apiRequest(`${PATH}/${id}`, { method: "DELETE" });
 }

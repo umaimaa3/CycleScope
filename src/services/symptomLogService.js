@@ -1,24 +1,15 @@
-const API_URL = "http://localhost:8080/api/symptoms";
+import { apiRequest } from "./apiClient";
 
-export async function getSymptomLogs() {
-  const response = await fetch(API_URL);
-  return response.json();
+const PATH = "/api/symptoms";
+
+export function getSymptomLogs() {
+  return apiRequest(PATH);
 }
 
-export async function addSymptomLog(logDate, symptom, intensity) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ logDate, symptom, intensity }),
-  });
-
-  return response.json();
+export function addSymptomLog(logDate, symptom, intensity) {
+  return apiRequest(PATH, { method: "POST", body: { logDate, symptom, intensity } });
 }
 
 export async function deleteSymptomLog(id) {
-  await fetch(`${API_URL}/${id}`, {
-    method: "DELETE",
-  });
+  await apiRequest(`${PATH}/${id}`, { method: "DELETE" });
 }

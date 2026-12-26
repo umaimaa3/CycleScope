@@ -124,6 +124,7 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Add Vitest and React Testing Library, and an `npm test` script.
   - With jsdom; first tests for `toIsoDate` and `NavBar` (`TESTING.md` Section 2).
 - [ ] Add a shared fetch helper that shows backend error messages, and handle loading, empty, and error states.
+  - Helper done: `src/services/apiClient.js` throws an `ApiError` with the backend's `ProblemDetail` message, and all services use it (`apiClient.test.js`). Pages do not yet display errors or loading states.
 - [ ] Dashboard: show the confirmed cycle start, prediction state, days late, and the `GHOST` phase display; fix `PhaseTimeline` on late cycles and use the backend's ovulation day.
 - [ ] Dashboard: show the Ghost prompt, asking for a missing period end before the new period start.
 - [ ] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.

@@ -1,27 +1,11 @@
-const API_URL = "http://localhost:8080/api/cycle";
+import { apiRequest } from "./apiClient";
 
-export async function getCycleData() {
-  const response = await fetch(API_URL);
+const PATH = "/api/cycle";
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch cycle data");
-  }
-
-  return await response.json();
+export function getCycleData() {
+  return apiRequest(PATH);
 }
 
-export async function saveCycleData(cycleData) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(cycleData)
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to save cycle data");
-  }
-
-  return await response.json();
+export function saveCycleData(cycleData) {
+  return apiRequest(PATH, { method: "POST", body: cycleData });
 }
