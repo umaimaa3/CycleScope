@@ -100,7 +100,7 @@ Prediction state is derived on each request and is never stored. Anomaly flags a
 - `PredictionService` gathers the inputs and builds the DTO. It performs no writes.
 - `CycleHistoryService.recordPeriodStart` gets the predicted cycle length from `HistoricalStatisticsService` before completing the active cycle and sets the anomaly flag through the engine's threshold function.
 
-**Milestone 3 additions (decided, not implemented).** Rules are in `PROJECT_SPEC.md` Section 4.
+**Milestone 3 additions (backend implemented; frontend not yet).** Rules are in `PROJECT_SPEC.md` Section 4.
 
 - Calendar days come from a new `GET /api/calendar-days` endpoint. Its service reads cycle history and the prediction and uses `PredictionEngine` for phases, so the frontend calculates nothing.
 - The "still late" answer (`late_confirmed_on`) and `start_date_uncertain` are new nullable or defaulted `cycle_history` columns, added by a new migration. They are visitor input, not derived prediction state. `PredictionService` reads `late_confirmed_on` to decide `ghostPromptDue` and `projectionsHidden`, and still makes no writes.

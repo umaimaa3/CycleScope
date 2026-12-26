@@ -117,7 +117,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - Optional `uncertain` in the `POST /api/cycle-history/start` body, stored as `startDateUncertain` on the new cycle. `HistoricalStatisticsService` looks up the next cycle's start among completed cycles and the active cycle. Covered by `HistoricalStatisticsServiceTest`, `CycleHistoryServiceTest`, and `CycleHistoryControllerTest` with mocked dependencies.
 - [x] Undo the latest period start (reopening the previous cycle) and clear the active cycle's period end.
   - `DELETE /api/cycle-history/{id}` and `DELETE /api/cycle-history/{id}/end`, active cycle only. Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` with a mocked repository; the deletion and reopening are not yet verified against the database.
-- [ ] Add `GET /api/calendar-days` with confirmed, projected, and late days.
+- [x] Add `GET /api/calendar-days` with confirmed, projected, and late days.
+  - `CalendarDayService` builds each day from cycle history and `PredictionService`, using `PredictionEngine.calculatePhase`. Each entry has `date`, `phase`, `phaseProjected`, `periodDay`, `periodProjected`, and `lateDay`. Covered by `CalendarDayServiceTest` (real `PredictionService`, mocked data) and `CalendarDayControllerTest`.
 
 ### Frontend
 - [ ] Add Vitest and React Testing Library, and an `npm test` script.

@@ -167,15 +167,17 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
 
 ## 5a. Calendar Days (Milestone 3)
 
-- [ ] Completed-cycle days are confirmed, with phases from that cycle's actual lengths and period days from the logged start through the logged end.
-- [ ] A completed cycle with no logged end marks only its start day as a period day.
-- [ ] Active-cycle days up to today are confirmed; days after the expected date are late days.
-- [ ] With no period end logged, the active cycle's later period days are projected.
-- [ ] Future days are projected and match the prediction's projections in each state.
-- [ ] No future days are projected while a "still late" answer is in effect.
-- [ ] Dates before the first logged cycle return nothing.
-- [ ] Ranges over 42 days, or with `from` after `to`, are rejected (400).
+- [x] Completed-cycle days are confirmed, with phases from that cycle's actual lengths and period days from the logged start through the logged end.
+- [x] A completed cycle with no logged end marks only its start day as a period day.
+- [x] Active-cycle days up to today are confirmed; days after the expected date are late days.
+- [x] With no period end logged, the active cycle's later period days are projected.
+- [x] Future days are projected and match the prediction's projections in each state.
+- [x] No future days are projected while a "still late" answer is in effect.
+- [x] Dates before the first logged cycle return nothing.
+- [x] Ranges over 42 days, or with `from` after `to`, are rejected (400).
+  - Covered by `CalendarDayServiceTest`, using the real `PredictionService` with mocked data (normal, `EXTENDED` with a logged end, `GHOST`, a "still late" answer, and no history), and by `CalendarDayControllerTest` (JSON shape; missing, unparseable, and too-long ranges).
 - [ ] Calendar events are unaffected by any of the above.
+  - The endpoint does not read or change calendar events, but no test checks the Calendar page yet.
 
 ## 6. Demo Sessions and Scenarios
 
