@@ -121,12 +121,14 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `CalendarDayService` builds each day from cycle history and `PredictionService`, using `PredictionEngine.calculatePhase`. Each entry has `date`, `phase`, `phaseProjected`, `periodDay`, `periodProjected`, and `lateDay`. Covered by `CalendarDayServiceTest` (real `PredictionService`, mocked data) and `CalendarDayControllerTest`. On 2026-12-25, a read-only check against the development database (one active cycle from 2026-08-01, predicted lengths 29 and 7, so `GHOST` on day 146 (0-based), 117 days late) returned prediction and calendar-day values matching a hand calculation; the cycle record was unchanged.
 
 ### Frontend
-- [ ] Add Vitest and React Testing Library, and an `npm test` script.
+- [x] Add Vitest and React Testing Library, and an `npm test` script.
+  - With jsdom; first tests for `toIsoDate` and `NavBar` (`TESTING.md` Section 2).
 - [ ] Add a shared fetch helper that shows backend error messages, and handle loading, empty, and error states.
 - [ ] Dashboard: show the confirmed cycle start, prediction state, days late, and the `GHOST` phase display; fix `PhaseTimeline` on late cycles and use the backend's ovulation day.
 - [ ] Dashboard: show the Ghost prompt, asking for a missing period end before the new period start.
 - [ ] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.
 - [ ] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.
+  - While a "still late" answer is in effect, show a note explaining that no estimates are shown (decided on 2026-12-25).
 - [ ] Calendar: tap a date to log a period start (with "not sure about this date") or end, or add a calendar event; undo the latest start and clear the period end.
 - [ ] Dashboard: add a "Log period" button that opens the calendar with today selected.
 - [ ] Fix the pre-existing lint errors in files that are changed.

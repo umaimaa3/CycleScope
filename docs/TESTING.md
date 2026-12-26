@@ -22,7 +22,8 @@ Before substantial implementation:
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
   - Database-dependent tests need a running local PostgreSQL server, `DB_PASSWORD`, and an existing `cyclescope_test` database (`CREATE DATABASE cyclescope_test;`). Flyway applies the migrations to it automatically. Tests never connect to the `cyclescope` development database.
 - [x] Identify the frontend test framework and run command.
-  - No frontend test framework is installed. `npm run build` and `npm run lint` are the available frontend checks. On 2026-12-25, Vitest and React Testing Library were chosen for Milestone 3, to be run with `npm test`; not yet installed.
+  - Vitest with React Testing Library and jsdom, installed on 2026-12-25 as development dependencies. Run with `npm test` from the repository root. Test files sit next to the code they test as `*.test.js` or `*.test.jsx`; `src/test/setup.js` adds the `jest-dom` matchers. `npm run build` and `npm run lint` are the other frontend checks.
+  - `npm audit` reports vulnerabilities in existing dependencies (Vite, React Router, and ESLint's tooling): 21 before the test packages were added and 20 after. None come from the test packages. Updating dependencies is outside Milestone 3.
 - [x] Run existing tests.
   - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`, which at that time ran against the development database without changing its schema. Since 2026-11-14, tests use the separate `cyclescope_test` database.
 - [x] Run relevant builds.
