@@ -119,6 +119,8 @@ class PredictionServiceTest {
         assertEquals(0, prediction.getDaysLate());
         // 0-based day 16 of a 30-day cycle, returned 1-based
         assertEquals(17, prediction.getOvulationDay());
+        // No period end logged: the predicted period length
+        assertEquals(6, prediction.getPhasePeriodLength());
         assertFalse(prediction.isGhostPromptDue());
         assertFalse(prediction.isProjectionsHidden());
     }
@@ -357,6 +359,7 @@ class PredictionServiceTest {
 
         assertEquals(4, prediction.getCycleDay());
         assertEquals("Follicular", prediction.getPhase());
+        assertEquals(3, prediction.getPhasePeriodLength());
 
         // Future cycles still use the predicted period length
         assertEquals(5, prediction.getPeriodLength());

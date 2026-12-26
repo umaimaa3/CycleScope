@@ -190,6 +190,7 @@ Added to `CyclePredictionDTO`, alongside the Milestone 2 fields:
 - `cycleStartDate`: S, so the Dashboard shows the confirmed start instead of `CycleData.lastPeriod`.
 - `daysLate`: the number of days after the expected date, 0 when not late.
 - `ovulationDay`: from `PredictionEngine`, so `PhaseTimeline` does not repeat the calculation.
+- `phasePeriodLength`: the period length used for the actual cycle's phase (the logged length once a period end is logged), so `PhaseTimeline` matches the phase.
 - `ghostPromptDue` and `projectionsHidden`: from the "still late" rules above.
 
 ### Calendar (decided)

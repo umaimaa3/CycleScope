@@ -40,7 +40,7 @@ class PredictionControllerTest {
                 16, "Luteal",
                 List.of(new ProjectedCycleDTO(LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 2)),
                         new ProjectedCycleDTO(LocalDate.of(2026, 2, 26), LocalDate.of(2026, 3, 2))),
-                LocalDate.of(2026, 1, 1), 15, 15, true, false);
+                LocalDate.of(2026, 1, 1), 15, 15, true, false, 5);
 
         when(predictionService.generateNextPrediction()).thenReturn(ghostPrediction);
 
@@ -63,6 +63,7 @@ class PredictionControllerTest {
                 .andExpect(jsonPath("$.daysLate").value(15))
                 .andExpect(jsonPath("$.ovulationDay").value(15))
                 .andExpect(jsonPath("$.ghostPromptDue").value(true))
-                .andExpect(jsonPath("$.projectionsHidden").value(false));
+                .andExpect(jsonPath("$.projectionsHidden").value(false))
+                .andExpect(jsonPath("$.phasePeriodLength").value(5));
     }
 }

@@ -107,15 +107,18 @@ public class PredictionService {
         // Convert the internal 0-based day into a user-facing 1-based day
         int cycleDay = cycleDayIndex + 1;
 
-        // Determine the current cycle phase from the actual cycle day, using the
-        // logged period length once a period end has been logged
+        // The logged period length once a period end has been logged
+        int phasePeriodLength =
+                PredictionEngine.periodLengthForPhase(
+                        loggedPeriodLength,
+                        predictedPeriodLength
+                );
+
+        // Determine the current cycle phase from the actual cycle day
         String phase =
                 PredictionEngine.calculatePhase(
                         cycleDayIndex,
-                        PredictionEngine.periodLengthForPhase(
-                                loggedPeriodLength,
-                                predictedPeriodLength
-                        ),
+                        phasePeriodLength,
                         predictedCycleLength
                 );
 
@@ -212,7 +215,8 @@ public class PredictionService {
                 // Convert the 0-based ovulation day to the 1-based scale of cycleDay
                 PredictionEngine.calculateOvulationDayIndex(predictedCycleLength) + 1,
                 ghostPromptDue,
-                projectionsHidden
+                projectionsHidden,
+                phasePeriodLength
         );
     }
 
