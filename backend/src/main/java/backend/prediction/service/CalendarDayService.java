@@ -133,12 +133,11 @@ public class CalendarDayService {
 
         int dayIndex = (int) ChronoUnit.DAYS.between(cycle.getActualStartDate(), date);
 
-        int periodLengthForPhase = cycle.getActualPeriodLength() != null
-                ? cycle.getActualPeriodLength()
-                : predictedPeriodLength;
-
         String phase = PredictionEngine.calculatePhase(
-                dayIndex, periodLengthForPhase, cycle.getActualCycleLength());
+                dayIndex,
+                PredictionEngine.periodLengthForPhase(
+                        cycle.getActualPeriodLength(), predictedPeriodLength),
+                cycle.getActualCycleLength());
 
         boolean periodDay = cycle.getActualEndDate() != null
                 ? !date.isAfter(cycle.getActualEndDate())
@@ -229,14 +228,14 @@ public class CalendarDayService {
         return new CalendarDayDTO(date, phase, true, period.periodDay, period.projected, false);
     }
 
-    // The active cycle's logged period length, or the predicted one before an end is logged
+    // Same rule as the prediction's phase, so the calendar and Dashboard agree
     private int periodLengthForActivePhase(
             Optional<CycleHistory> activeCycle,
             CyclePredictionDTO prediction) {
 
-        return activeCycle
-                .map(CycleHistory::getActualPeriodLength)
-                .orElse(prediction.getPeriodLength());
+        return PredictionEngine.periodLengthForPhase(
+                activeCycle.map(CycleHistory::getActualPeriodLength).orElse(null),
+                prediction.getPeriodLength());
     }
 
     private record ActivePeriod(boolean periodDay, boolean projected) {}

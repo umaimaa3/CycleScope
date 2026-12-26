@@ -111,6 +111,8 @@ The cycle counts as late from the day after the expected date. The backend compa
 
 The `phase` field always comes from the actual cycle day, so it stays "Luteal" while a cycle is late.
 
+Decided on 2026-12-25: a confirmed cycle's phases use its logged period length once a period end has been logged, and the predicted period length before that (`PredictionEngine.periodLengthForPhase`). The prediction and the calendar use the same rule. Projected cycles always use the predicted period length. Logging a period end does not change the predicted period length, because only completed cycles are used in historical statistics.
+
 ### Projections (decided)
 
 Every prediction returns 3 projected future cycles, each with a projected start date and projected period dates.

@@ -341,4 +341,26 @@ class PredictionServiceTest {
         assertFalse(prediction.isProjectionsHidden());
         assertEquals(3, prediction.getProjections().size());
     }
+
+    @Test
+    void loggedPeriodLengthIsUsedForTheCurrentPhaseButNotForProjections() {
+
+        // Day 4 of the cycle, with a logged 3-day period and a predicted 5-day period
+        CycleHistory cycle = new CycleHistory(1, TODAY.minusDays(3));
+        cycle.setActualEndDate(TODAY.minusDays(1));
+        cycle.setActualPeriodLength(3);
+        givenCycleData(LocalDate.of(2026, 8, 1));
+        when(cycleHistoryService.getCurrentCycle()).thenReturn(Optional.of(cycle));
+        givenPredictedLengths(28, 5);
+
+        CyclePredictionDTO prediction = predictionService().generateNextPrediction();
+
+        assertEquals(4, prediction.getCycleDay());
+        assertEquals("Follicular", prediction.getPhase());
+
+        // Future cycles still use the predicted period length
+        assertEquals(5, prediction.getPeriodLength());
+        assertEquals(new ProjectedCycleDTO(TODAY.plusDays(25), TODAY.plusDays(29)),
+                prediction.getProjections().get(0));
+    }
 }

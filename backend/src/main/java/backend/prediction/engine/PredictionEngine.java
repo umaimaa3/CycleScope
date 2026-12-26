@@ -122,6 +122,13 @@ public class PredictionEngine {
                 today.isBefore(lateConfirmedOn.plusDays(predictedCycleLength));
     }
 
+    // The period length used for a confirmed cycle's phases: the logged period
+    // length once an end has been logged, otherwise the predicted period length.
+    // Projected cycles always use the predicted period length
+    public static int periodLengthForPhase(Integer loggedPeriodLength, int predictedPeriodLength) {
+        return loggedPeriodLength != null ? loggedPeriodLength : predictedPeriodLength;
+    }
+
     // Estimates the 0-based ovulation day as 14 days before the expected
     // next period, while enforcing a minimum cycle-day position of 10
     public static int calculateOvulationDayIndex(int cycleLength) {

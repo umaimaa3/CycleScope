@@ -305,4 +305,31 @@ class CalendarDayServiceTest {
         assertFalse(days.stream().anyMatch(CalendarDayDTO::lateDay));
         assertNull(CalendarDayDTO.empty(TODAY).phase());
     }
+
+    @Test
+    void calendarAndPredictionAgreeOnTodaysPhaseAfterAPeriodEndIsLogged() {
+
+        // Day 4 with a logged 3-day period; the predicted period length is 5
+        LocalDate start = TODAY.minusDays(3);
+        CycleHistory active = activeCycle(1, start);
+        active.setActualEndDate(TODAY.minusDays(1));
+        active.setActualPeriodLength(3);
+        givenPredictionInputs(LocalDate.of(2025, 12, 1));
+
+        Clock fixedClock = Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+        PredictionService predictionService = new PredictionService(
+                cycleService, cycleHistoryService, historicalStatisticsService, fixedClock);
+        CalendarDayService service =
+                new CalendarDayService(cycleHistoryService, predictionService, fixedClock);
+
+        CalendarDayDTO today = on(service.getCalendarDays(start, TODAY.plusDays(26)), TODAY);
+
+        assertEquals("Follicular", today.phase());
+        assertEquals(predictionService.generateNextPrediction().getPhase(), today.phase());
+
+        // The projected period after the expected date keeps the predicted 5 days
+        List<CalendarDayDTO> next = service.getCalendarDays(start.plusDays(28), start.plusDays(33));
+        assertTrue(on(next, start.plusDays(32)).periodDay());
+        assertFalse(on(next, start.plusDays(33)).periodDay());
+    }
 }

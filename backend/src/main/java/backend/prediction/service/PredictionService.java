@@ -90,7 +90,8 @@ public class PredictionService {
         int predictedPeriodLength, 
         LocalDate predictedStartDate, 
         LocalDate predictedEndDate,
-        LocalDate lateConfirmedOn) {
+        LocalDate lateConfirmedOn,
+        Integer loggedPeriodLength) {
 
         LocalDate today = LocalDate.now(clock);
 
@@ -106,11 +107,15 @@ public class PredictionService {
         // Convert the internal 0-based day into a user-facing 1-based day
         int cycleDay = cycleDayIndex + 1;
 
-        // Determine the current cycle phase from the actual cycle day
+        // Determine the current cycle phase from the actual cycle day, using the
+        // logged period length once a period end has been logged
         String phase =
                 PredictionEngine.calculatePhase(
                         cycleDayIndex,
-                        predictedPeriodLength,
+                        PredictionEngine.periodLengthForPhase(
+                                loggedPeriodLength,
+                                predictedPeriodLength
+                        ),
                         predictedCycleLength
                 );
 
@@ -255,7 +260,8 @@ public class PredictionService {
                 predictedPeriodLength,
                 predictedStartDate, 
                 predictedEndDate,
-                currentCycle.map(CycleHistory::getLateConfirmedOn).orElse(null)
+                currentCycle.map(CycleHistory::getLateConfirmedOn).orElse(null),
+                currentCycle.map(CycleHistory::getActualPeriodLength).orElse(null)
         );
     }
 }
