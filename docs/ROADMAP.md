@@ -115,7 +115,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `POST /api/cycle-history/{id}/still-late`; the rule is `PredictionEngine.isStillLateAnswerInEffect`. Covered by `CycleHistoryServiceTest`, `CycleHistoryControllerTest`, `PredictionEngineTest`, and `PredictionServiceTest` with mocked dependencies. With no cycle history, the prompt can be due but there is no cycle to store an answer on, so the frontend offers only logging a period start.
 - [x] Accept "not sure about this date" when logging a period start, and give half weight to dependent measurements in historical statistics.
   - Optional `uncertain` in the `POST /api/cycle-history/start` body, stored as `startDateUncertain` on the new cycle. `HistoricalStatisticsService` looks up the next cycle's start among completed cycles and the active cycle. Covered by `HistoricalStatisticsServiceTest`, `CycleHistoryServiceTest`, and `CycleHistoryControllerTest` with mocked dependencies.
-- [ ] Undo the latest period start (reopening the previous cycle) and clear the active cycle's period end.
+- [x] Undo the latest period start (reopening the previous cycle) and clear the active cycle's period end.
+  - `DELETE /api/cycle-history/{id}` and `DELETE /api/cycle-history/{id}/end`, active cycle only. Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` with a mocked repository; the deletion and reopening are not yet verified against the database.
 - [ ] Add `GET /api/calendar-days` with confirmed, projected, and late days.
 
 ### Frontend

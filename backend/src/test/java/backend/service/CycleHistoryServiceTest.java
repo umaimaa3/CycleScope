@@ -9,12 +9,14 @@ import backend.repository.CycleHistoryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -404,5 +407,121 @@ class CycleHistoryServiceTest {
         assertFalse(activeCycle.isStartDateUncertain());
         assertFalse(activeCycle.isAnomaly());
         assertEquals(CycleStatus.COMPLETED, activeCycle.getStatus());
+    }
+
+    // Undoing the latest period start
+
+    @Test
+    void undoForMissingCycleIsNotFound() {
+
+        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> cycleHistoryService.undoLatestPeriodStart(CYCLE_ID));
+
+        verify(cycleHistoryRepository, never()).delete(any());
+    }
+
+    @Test
+    void undoForCompletedCycleIsConflict() {
+
+        givenCycleWithId(CycleStatus.COMPLETED);
+
+        assertThrows(ConflictException.class,
+                () -> cycleHistoryService.undoLatestPeriodStart(CYCLE_ID));
+
+        verify(cycleHistoryRepository, never()).delete(any());
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void undoDeletesTheActiveCycleAndReopensThePreviousCycle() {
+
+        // Cycle 1 was completed by cycle 2's start and flagged as anomalous
+        CycleHistory previous = new CycleHistory(1, ACTIVE_START.minusDays(50));
+        previous.setStatus(CycleStatus.COMPLETED);
+        previous.setActualCycleLength(50);
+        previous.setAnomaly(true);
+        previous.setActualEndDate(ACTIVE_START.minusDays(46));
+        previous.setActualPeriodLength(5);
+        previous.setStartDateUncertain(true);
+        previous.setLateConfirmedOn(ACTIVE_START.minusDays(5));
+
+        CycleHistory active = new CycleHistory(2, ACTIVE_START);
+        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.of(active));
+        when(cycleHistoryRepository.findAll()).thenReturn(List.of(previous, active));
+
+        cycleHistoryService.undoLatestPeriodStart(CYCLE_ID);
+
+        // Values set on completion are cleared
+        assertEquals(CycleStatus.ACTIVE, previous.getStatus());
+        assertNull(previous.getActualCycleLength());
+        assertFalse(previous.isAnomaly());
+
+        // Visitor-entered values are kept
+        assertEquals(ACTIVE_START.minusDays(46), previous.getActualEndDate());
+        assertEquals(5, previous.getActualPeriodLength());
+        assertTrue(previous.isStartDateUncertain());
+        assertEquals(ACTIVE_START.minusDays(5), previous.getLateConfirmedOn());
+
+        // The active cycle is deleted before the previous cycle is reopened
+        InOrder order = inOrder(cycleHistoryRepository);
+        order.verify(cycleHistoryRepository).delete(active);
+        order.verify(cycleHistoryRepository).flush();
+        order.verify(cycleHistoryRepository).save(previous);
+    }
+
+    @Test
+    void undoingTheOnlyCycleLeavesNoHistory() {
+
+        CycleHistory active = givenCycleWithId(CycleStatus.ACTIVE);
+        when(cycleHistoryRepository.findAll()).thenReturn(List.of(active));
+
+        cycleHistoryService.undoLatestPeriodStart(CYCLE_ID);
+
+        verify(cycleHistoryRepository).delete(active);
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    // Clearing the period end
+
+    @Test
+    void clearEndForMissingCycleIsNotFound() {
+
+        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> cycleHistoryService.clearPeriodEnd(CYCLE_ID));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void clearEndForCompletedCycleIsConflict() {
+
+        CycleHistory cycle = givenCycleWithId(CycleStatus.COMPLETED);
+        cycle.setActualEndDate(ACTIVE_START.plusDays(4));
+
+        assertThrows(ConflictException.class,
+                () -> cycleHistoryService.clearPeriodEnd(CYCLE_ID));
+
+        assertEquals(ACTIVE_START.plusDays(4), cycle.getActualEndDate());
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void clearEndRemovesTheEndAndPeriodLengthOnly() {
+
+        CycleHistory cycle = givenCycleWithId(CycleStatus.ACTIVE);
+        cycle.setActualEndDate(ACTIVE_START.plusDays(4));
+        cycle.setActualPeriodLength(5);
+
+        CycleHistory result = cycleHistoryService.clearPeriodEnd(CYCLE_ID);
+
+        assertNull(result.getActualEndDate());
+        assertNull(result.getActualPeriodLength());
+        assertEquals(ACTIVE_START, result.getActualStartDate());
+        assertEquals(CycleStatus.ACTIVE, result.getStatus());
+        verify(cycleHistoryRepository).save(cycle);
     }
 }

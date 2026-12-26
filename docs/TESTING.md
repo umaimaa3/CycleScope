@@ -159,9 +159,11 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
 - [x] A half-weight measurement counts towards the three-measurement minimum.
 - [x] An anomalous cycle is excluded whether or not its start is uncertain.
   - Covered by `HistoricalStatisticsServiceTest` (own start, next completed start, next active start, period length, minimum, anomaly) and `CycleHistoryServiceTest`, with mocked repositories.
-- [ ] Undoing the latest start deletes the active cycle and reopens the previous cycle as `ACTIVE`, with its cycle length and anomaly flag cleared and its other fields kept.
-- [ ] Undoing the only cycle leaves no history, and predictions fall back to `CycleData.lastPeriod`.
-- [ ] Undoing or clearing the period end of a cycle that is not active returns 409.
+- [x] Undoing the latest start deletes the active cycle and reopens the previous cycle as `ACTIVE`, with its cycle length and anomaly flag cleared and its other fields kept.
+- [x] Undoing the only cycle leaves no history, and predictions fall back to `CycleData.lastPeriod`.
+  - The fallback itself is covered by the existing `PredictionServiceTest` case with no active cycle.
+- [x] Undoing or clearing the period end of a cycle that is not active returns 409.
+  - Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` with a mocked repository, including 404 for a missing cycle. The active cycle is deleted and flushed before the previous cycle is reopened, so there is never more than one `ACTIVE` cycle; this order is checked with mocks, not against the database.
 
 ## 5a. Calendar Days (Milestone 3)
 

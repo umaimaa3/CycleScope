@@ -247,6 +247,59 @@ public class CycleHistoryService {
         return currentCycle;
     }
 
+    // Finds a cycle that a correction may change: it must exist (404)
+    // and be the active cycle (409)
+    private CycleHistory getActiveCycleForCorrection(Long id, String action) {
+
+        CycleHistory cycle = getCycleById(id)
+                .orElseThrow(() -> new NotFoundException("Cycle " + id + " was not found."));
+
+        if (cycle.getStatus() != CycleStatus.ACTIVE) {
+            throw new ConflictException(action + " is only possible for the active cycle.");
+        }
+
+        return cycle;
+    }
+
+    // Undoes the latest period start: deletes the active cycle and reopens the
+    // previous cycle as ACTIVE, clearing the values set when it was completed
+    // (its actual cycle length and anomaly flag). Its period end, uncertain
+    // start, and still-late answer are kept. With no previous cycle, the
+    // prediction falls back to CycleData.lastPeriod.
+    //
+    // @Transactional ensures the deletion and the reopening succeed or roll back together
+    @Transactional
+    public void undoLatestPeriodStart(Long id) {
+
+        CycleHistory activeCycle = getActiveCycleForCorrection(id, "Undoing a period start");
+
+        Optional<CycleHistory> previousCycle = getPreviousCycle(activeCycle);
+
+        // Delete and flush first, so there is never more than one ACTIVE cycle
+        cycleHistoryRepository.delete(activeCycle);
+        cycleHistoryRepository.flush();
+
+        previousCycle.ifPresent(cycle -> {
+            cycle.setStatus(CycleStatus.ACTIVE);
+            cycle.setActualCycleLength(null);
+            cycle.setAnomaly(false);
+            cycleHistoryRepository.save(cycle);
+        });
+    }
+
+    // Removes the active cycle's period end and period length
+    public CycleHistory clearPeriodEnd(Long id) {
+
+        CycleHistory activeCycle = getActiveCycleForCorrection(id, "Clearing a period end");
+
+        activeCycle.setActualEndDate(null);
+        activeCycle.setActualPeriodLength(null);
+
+        cycleHistoryRepository.save(activeCycle);
+
+        return activeCycle;
+    }
+
     // Records the visitor's "still late" answer to the Ghost prompt by setting
     // lateConfirmedOn to today. Answering again replaces the earlier date.
     //

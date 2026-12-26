@@ -18,6 +18,9 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -168,5 +171,37 @@ class CycleHistoryControllerTest {
                         .content("{\"actualStartDate\": \"2026-10-01\", \"uncertain\": true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.startDateUncertain").value(true));
+    }
+
+    @Test
+    void undoReturnsOk() throws Exception {
+
+        mockMvc.perform(delete("/api/cycle-history/1"))
+                .andExpect(status().isOk());
+
+        verify(cycleHistoryService).undoLatestPeriodStart(1L);
+    }
+
+    @Test
+    void undoForCompletedCycleReturnsConflict() throws Exception {
+
+        doThrow(new ConflictException("Undoing a period start is only possible for the active cycle."))
+                .when(cycleHistoryService).undoLatestPeriodStart(1L);
+
+        mockMvc.perform(delete("/api/cycle-history/1"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "Undoing a period start is only possible for the active cycle."));
+    }
+
+    @Test
+    void clearEndReturnsTheUpdatedCycle() throws Exception {
+
+        when(cycleHistoryService.clearPeriodEnd(1L)).thenReturn(new CycleHistory(1, START));
+
+        mockMvc.perform(delete("/api/cycle-history/1/end"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actualStartDate").value("2026-10-01"))
+                .andExpect(jsonPath("$.actualEndDate").doesNotExist());
     }
 }

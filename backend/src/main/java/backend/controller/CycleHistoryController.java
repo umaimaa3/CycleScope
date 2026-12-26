@@ -81,6 +81,27 @@ public class CycleHistoryController {
         return cycleHistoryService.recordPeriodEnd(id, request.actualEndDate());
     }
 
+    // DELETE /api/cycle-history/{id}
+    // Undoes the latest period start: deletes the active cycle and reopens
+    // the previous cycle
+    // Returns 404 Not Found if the cycle does not exist, and 409 Conflict if
+    // it is not the active cycle
+    @DeleteMapping("/{id}")
+    public void undoLatestPeriodStart(@PathVariable Long id) {
+
+        cycleHistoryService.undoLatestPeriodStart(id);
+    }
+
+    // DELETE /api/cycle-history/{id}/end
+    // Clears the active cycle's period end
+    // Returns 404 Not Found if the cycle does not exist, and 409 Conflict if
+    // it is not the active cycle
+    @DeleteMapping("/{id}/end")
+    public CycleHistory clearPeriodEnd(@PathVariable Long id) {
+
+        return cycleHistoryService.clearPeriodEnd(id);
+    }
+
     // POST /api/cycle-history/{id}/still-late
     // Records the visitor's "still late" answer to the Ghost prompt
     // Returns 404 Not Found if the cycle does not exist, and 409 Conflict if
