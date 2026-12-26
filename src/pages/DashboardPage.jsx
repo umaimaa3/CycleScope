@@ -3,7 +3,6 @@ import PhaseTimeline from "../components/PhaseTimeline";
 import NutritionPlate from "../components/nutrition/NutritionPlate";
 import { phaseInfo } from "../data/phaseInfo";
 import { Link } from "react-router-dom";
-import { getCycleData } from "../services/cycleService";
 import { getPrediction } from "../services/predictionService";
 import { toIsoDate } from "../utils/dateUtils";
 import {
@@ -12,11 +11,72 @@ import {
   deleteSymptomLog
 } from "../services/symptomLogService";
 
+// Formats a backend "YYYY-MM-DD" date as MM/DD/YYYY
+function formatDate(dateString) {
+  const [year, month, day] = dateString.split("-");
+  return `${month}/${day}/${year}`;
+}
+
+function pluralDays(count) {
+  return `${count} ${count === 1 ? "day" : "days"}`;
+}
+
+// What the Dashboard shows for the current cycle, chosen from backend fields
+// (PROJECT_SPEC.md Section 4, "Phase display while in GHOST"). In GHOST the
+// main phase is the projected phase, labelled as an estimate; while a
+// "still late" answer hides projections, the actual phase is shown.
+function describeCycle(prediction, todayKey) {
+  const showEstimate =
+    prediction.predictionState === "GHOST" && prediction.projectedPhase != null;
+
+  // The first projected period starting today or later. In EXTENDED the
+  // backend projects the next period to start today
+  const nextEstimate = prediction.projections.find(
+    (projection) => projection.startDate >= todayKey
+  );
+
+  return {
+    showEstimate,
+    phase: showEstimate ? prediction.projectedPhase : prediction.phase,
+    cycleDay: showEstimate ? prediction.projectedCycleDay : prediction.cycleDay,
+    periodLength: showEstimate ? prediction.periodLength : prediction.phasePeriodLength,
+    nextEstimate,
+  };
+}
+
+// Text about the expected period for each prediction state
+function ExpectedPeriod({ prediction, nextEstimate }) {
+  const { predictionState, expectedStartDate, daysLate, projectionsHidden } = prediction;
+
+  if (predictionState === "NORMAL") {
+    return <p>Next Predicted Period: {formatDate(expectedStartDate)}</p>;
+  }
+
+  return (
+    <>
+      <p>
+        Period expected {formatDate(expectedStartDate)} · {pluralDays(daysLate)} late
+      </p>
+
+      {projectionsHidden ? (
+        <p>No estimate is shown while your period is late.</p>
+      ) : (
+        nextEstimate && (
+          <p>
+            {predictionState === "GHOST" ? "Estimated next period" : "Next period predicted"}:{" "}
+            {formatDate(nextEstimate.startDate)}
+          </p>
+        )
+      )}
+    </>
+  );
+}
+
 function DashboardPage() {
 
-  const [cycleData, setCycleData] = useState(null);
   const [prediction, setPrediction] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   const [symptomLogs, setSymptomLogs] = useState([]);
   const [pendingSymptom, setPendingSymptom] = useState(null);
@@ -34,59 +94,83 @@ function DashboardPage() {
     "Nausea"
   ];
 
+  // Errors from symptom changes, shown in the symptom card
+  const [symptomError, setSymptomError] = useState(null);
+
   useEffect(() => {
     async function loadData() {
-      const cycle = await getCycleData();
-      const prediction = await getPrediction();
-      const symptoms = await getSymptomLogs();
+      try {
+        const [loadedPrediction, symptoms] = await Promise.all([
+          getPrediction(),
+          getSymptomLogs(),
+        ]);
 
-      setCycleData(cycle);
-      setPrediction(prediction);
-      setSymptomLogs(symptoms);
-      setLoading(false);
+        setPrediction(loadedPrediction);
+        setSymptomLogs(symptoms);
+      } catch (error) {
+        setLoadError(error.message);
+      } finally {
+        setLoading(false);
+      }
     }
     loadData();
   }, []);
 
   if (loading) {
-    return <p>Loading cycle data...</p>;
+    return <p style={{ padding: "2rem" }}>Loading cycle data...</p>;
   }
 
-  if (!cycleData) {
-    return <p>No cycle data found. Please enter your cycle first.</p>;
-  }
-
-  const { cycleDay, phase, cycleLength, periodLength, predictedStartDate } = prediction;
-
-  const currentPhaseInfo = phaseInfo[phase];
-
-  function formatDate(dateString) {
-    const [year, month, day] = dateString.split("-");
-    return `${month}/${day}/${year}`;
+  if (loadError) {
+    return (
+      <div style={{ padding: "2rem" }}>
+        <h1>CycleScope Dashboard</h1>
+        <p role="alert">Could not load your cycle data: {loadError}</p>
+      </div>
+    );
   }
 
   const todayKey = toIsoDate(new Date());
+
+  const cycle = describeCycle(prediction, todayKey);
+
+  const currentPhaseInfo = phaseInfo[cycle.phase];
 
   const todaysSymptoms = symptomLogs.filter(
     (log) => log.logDate === todayKey
   );
 
-  async function handleAddSymptom(symptom, intensity) {
-    const savedSymptom = await addSymptomLog(
-        todayKey,
-        symptom,
-        intensity
-    );
+  // Adds a symptom, or replaces an existing log when editing
+  async function handleSaveSymptom(level) {
+    setSymptomError(null);
 
-    setSymptomLogs([...symptomLogs, savedSymptom]);
+    try {
+      if (editingLog) {
+        await deleteSymptomLog(editingLog.id);
+      }
+
+      const saved = await addSymptomLog(todayKey, pendingSymptom, level);
+
+      setSymptomLogs((prev) => [
+        ...prev.filter((log) => !editingLog || log.id !== editingLog.id),
+        saved
+      ]);
+    } catch (error) {
+      setSymptomError(error.message);
+    }
 
     setPendingSymptom(null);
+    setEditingLog(null);
   }
 
   async function handleDeleteSymptom(id) {
-    await deleteSymptomLog(id);
+    setSymptomError(null);
 
-    setSymptomLogs(symptomLogs.filter((log) => log.id !== id));
+    try {
+      await deleteSymptomLog(id);
+      setSymptomLogs(symptomLogs.filter((log) => log.id !== id));
+    } catch (error) {
+      setSymptomError(error.message);
+    }
   }
 
   return (
@@ -118,12 +202,9 @@ function DashboardPage() {
           }}
         >
 
-          <p>Cycle Length: {cycleData.cycleLength} days</p>
-          <p>Last Period Start Date: {formatDate(cycleData.lastPeriod)}</p>
-          <p>
-            Next Predicted Period:{" "}
-            {formatDate(predictedStartDate)}
-          </p>
+          <p>Cycle Start Date: {formatDate(prediction.cycleStartDate)}</p>
+          <p>Predicted Cycle Length: {pluralDays(prediction.cycleLength)}</p>
+          <ExpectedPeriod prediction={prediction} nextEstimate={cycle.nextEstimate} />
 
           <Link to="/setup">
             <button
@@ -141,8 +222,21 @@ function DashboardPage() {
             </button>
           </Link>
 
-          <h2>Cycle Day {cycleDay}</h2>
-          <h2>Current Phase: {phase}</h2>
+          {cycle.showEstimate ? (
+            <>
+              <h2>Estimated Phase: {cycle.phase}</h2>
+              <p>Estimated cycle day {cycle.cycleDay}</p>
+              <p>
+                Actual cycle day {prediction.cycleDay} · period{" "}
+                {pluralDays(prediction.daysLate)} late
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>Cycle Day {cycle.cycleDay}</h2>
+              <h2>Current Phase: {cycle.phase}</h2>
+            </>
+          )}
 
           <h3 style={{ marginTop: "1rem" }}>How you might feel today</h3>
           <ul>
@@ -152,11 +246,14 @@ function DashboardPage() {
           </ul>
           <p>{currentPhaseInfo.message}</p>
 
-          <PhaseTimeline 
-          cycleDay={cycleDay} 
-          cycleLength={cycleLength} 
-          periodLength={periodLength}
-          phase={phase}
+          <PhaseTimeline
+            cycleDay={cycle.cycleDay}
+            cycleLength={prediction.cycleLength}
+            periodLength={cycle.periodLength}
+            ovulationDay={prediction.ovulationDay}
+            phase={cycle.phase}
+            daysLate={cycle.showEstimate ? 0 : prediction.daysLate}
+            estimate={cycle.showEstimate}
           />
         </div>
         
@@ -182,6 +279,8 @@ function DashboardPage() {
 
             <h2>Today's Symptom Log</h2>
 
+            {symptomError && <p role="alert">{symptomError}</p>}
+
             {pendingSymptom && (
               <div style={{ marginBottom: "1rem" }}>
                 <p style={{ fontWeight: "600", marginBottom: "0.5rem" }}>
@@ -192,37 +291,7 @@ function DashboardPage() {
                   {[1, 2, 3, 4, 5].map((level) => (
                     <button
                       key={level}
-                      onClick={async () => {
-                        // EDIT FLOW
-                        if (editingLog) {
-                          await deleteSymptomLog(editingLog.id);
-
-                          const saved = await addSymptomLog(
-                            todayKey,
-                            pendingSymptom,
-                            level
-                          );
-
-                          setSymptomLogs((prev) => [
-                            ...prev.filter((l) => l.id !== editingLog.id),
-                            saved
-                          ]);
-                        }
-
-                        // ADD FLOW
-                        else {
-                          const saved = await addSymptomLog(
-                            todayKey,
-                            pendingSymptom,
-                            level
-                          );
-
-                          setSymptomLogs((prev) => [...prev, saved]);
-                        }
-
-                        setPendingSymptom(null);
-                        setEditingLog(null);
-                      }}
+                      onClick={() => handleSaveSymptom(level)}
                       style={{
                         border: "none",
                         borderRadius: "999px",
@@ -305,7 +374,10 @@ function DashboardPage() {
               borderRadius: "12px"
             }}
           >
-              <NutritionPlate phase={phase} />
+              {cycle.showEstimate && (
+                <p>Based on your estimated phase.</p>
+              )}
+              <NutritionPlate phase={cycle.phase} />
           </div>
 
         </div>

@@ -22,7 +22,7 @@ Before substantial implementation:
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
   - Database-dependent tests need a running local PostgreSQL server, `DB_PASSWORD`, and an existing `cyclescope_test` database (`CREATE DATABASE cyclescope_test;`). Flyway applies the migrations to it automatically. Tests never connect to the `cyclescope` development database.
 - [x] Identify the frontend test framework and run command.
-  - Vitest with React Testing Library and jsdom, installed on 2026-12-25 as development dependencies. Run with `npm test` from the repository root. Test files sit next to the code they test as `*.test.js` or `*.test.jsx`; `src/test/setup.js` adds the `jest-dom` matchers. `npm run build` and `npm run lint` are the other frontend checks.
+  - Vitest with React Testing Library and jsdom, installed on 2026-12-25 as development dependencies. Run with `npm test` from the repository root. Test files sit next to the code they test as `*.test.js` or `*.test.jsx`; `src/test/setup.js` adds the `jest-dom` matchers. Run `npm test` from PowerShell or cmd: from Git Bash, Vitest loads itself twice and every test file fails with "failed to find the current suite". `npm run build` and `npm run lint` are the other frontend checks.
   - `npm audit` reports vulnerabilities in existing dependencies (Vite, React Router, and ESLint's tooling): 21 before the test packages were added and 20 after. None come from the test packages. Updating dependencies is outside Milestone 3.
 - [x] Run existing tests.
   - On 2026-11-13, `./mvnw test` ran all 15 backend tests with 0 failures, including the database-dependent `BackendApplicationTests.contextLoads`, which at that time ran against the development database without changing its schema. Since 2026-11-14, tests use the separate `cyclescope_test` database.
@@ -213,9 +213,11 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
 - [ ] The frontend displays confirmed data and projections distinctly.
 - [ ] Cycle calculations are not duplicated in frontend components.
 - [ ] Existing API consumers continue to work after changes.
-- [ ] The Dashboard shows the projected phase as an estimate in `GHOST`, with the actual cycle day and days late.
+- [x] The Dashboard shows the projected phase as an estimate in `GHOST`, with the actual cycle day and days late.
+  - `DashboardPage.test.jsx` covers `NORMAL`, `EXTENDED`, `GHOST`, a "still late" answer, and a load error, with mocked services.
 - [ ] The Ghost prompt asks for a missing period end before the new period start.
-- [ ] `PhaseTimeline` stays within the bar on a late cycle.
+- [x] `PhaseTimeline` stays within the bar on a late cycle.
+  - `PhaseTimeline.test.jsx`, which also checks the phase segments against the backend's ovulation day.
 - [ ] Period actions are offered only for today and past dates.
 - [ ] Undoing a period start asks for confirmation.
 - [ ] Backend error messages are shown on the page.

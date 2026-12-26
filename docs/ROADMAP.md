@@ -125,7 +125,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - With jsdom; first tests for `toIsoDate` and `NavBar` (`TESTING.md` Section 2).
 - [ ] Add a shared fetch helper that shows backend error messages, and handle loading, empty, and error states.
   - Helper done: `src/services/apiClient.js` throws an `ApiError` with the backend's `ProblemDetail` message, and all services use it (`apiClient.test.js`). Pages do not yet display errors or loading states.
-- [ ] Dashboard: show the confirmed cycle start, prediction state, days late, and the `GHOST` phase display; fix `PhaseTimeline` on late cycles and use the backend's ovulation day.
+- [x] Dashboard: show the confirmed cycle start, prediction state, days late, and the `GHOST` phase display; fix `PhaseTimeline` on late cycles and use the backend's ovulation day.
+  - The Dashboard now uses only the prediction (no longer `CycleData`), shows load and symptom errors, and passes the estimated phase to the nutrition plate in `GHOST`. `PhaseTimeline` uses `ovulationDay` and `phasePeriodLength` from the backend and keeps its marker inside the bar. Covered by `DashboardPage.test.jsx` and `PhaseTimeline.test.jsx` with mocked services; not yet checked in a browser.
 - [ ] Dashboard: show the Ghost prompt, asking for a missing period end before the new period start.
 - [ ] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.
 - [ ] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.

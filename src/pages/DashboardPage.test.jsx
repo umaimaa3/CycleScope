@@ -1,0 +1,161 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import DashboardPage from "./DashboardPage";
+import { getPrediction } from "../services/predictionService";
+import { getSymptomLogs } from "../services/symptomLogService";
+import { ApiError } from "../services/apiClient";
+
+vi.mock("../services/predictionService", () => ({ getPrediction: vi.fn() }));
+vi.mock("../services/symptomLogService", () => ({
+  getSymptomLogs: vi.fn(),
+  addSymptomLog: vi.fn(),
+  deleteSymptomLog: vi.fn(),
+}));
+
+// The nutrition plate has its own behaviour; only the phase it receives matters here
+vi.mock("../components/nutrition/NutritionPlate", () => ({
+  default: ({ phase }) => <p>Nutrition for {phase}</p>,
+}));
+
+// Today is 2026-12-26 in every test; only Date is faked
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 26, 12, 0));
+  getSymptomLogs.mockResolvedValue([]);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+// A NORMAL prediction for day 10 of a cycle that started 2026-12-17
+function prediction(overrides = {}) {
+  return {
+    cycleDay: 10,
+    phase: "Follicular",
+    cycleLength: 28,
+    periodLength: 5,
+    phasePeriodLength: 5,
+    predictedStartDate: "2027-01-14",
+    predictionState: "NORMAL",
+    expectedStartDate: "2027-01-14",
+    ghostThresholdDate: "2027-01-29",
+    projectedCycleDay: null,
+    projectedPhase: null,
+    projections: [
+      { startDate: "2027-01-14", periodEndDate: "2027-01-18" },
+      { startDate: "2027-02-11", periodEndDate: "2027-02-15" },
+      { startDate: "2027-03-11", periodEndDate: "2027-03-15" },
+    ],
+    cycleStartDate: "2026-12-17",
+    daysLate: 0,
+    ovulationDay: 15,
+    ghostPromptDue: false,
+    projectionsHidden: false,
+    ...overrides,
+  };
+}
+
+function renderDashboard() {
+  return render(
+    <MemoryRouter>
+      <DashboardPage />
+    </MemoryRouter>
+  );
+}
+
+describe("DashboardPage", () => {
+  it("shows the confirmed cycle start and the next predicted period", async () => {
+    getPrediction.mockResolvedValue(prediction());
+
+    renderDashboard();
+
+    expect(await screen.findByText("Cycle Start Date: 12/17/2026")).toBeInTheDocument();
+    expect(screen.getByText("Next Predicted Period: 01/14/2027")).toBeInTheDocument();
+    expect(screen.getByText("Current Phase: Follicular")).toBeInTheDocument();
+    expect(screen.getByText("Nutrition for Follicular")).toBeInTheDocument();
+  });
+
+  it("shows how late the period is when EXTENDED", async () => {
+    getPrediction.mockResolvedValue(prediction({
+      cycleDay: 33,
+      phase: "Luteal",
+      predictionState: "EXTENDED",
+      cycleStartDate: "2026-11-24",
+      expectedStartDate: "2026-12-22",
+      daysLate: 4,
+      projections: [
+        { startDate: "2026-12-26", periodEndDate: "2026-12-30" },
+        { startDate: "2027-01-23", periodEndDate: "2027-01-27" },
+        { startDate: "2027-02-20", periodEndDate: "2027-02-24" },
+      ],
+    }));
+
+    renderDashboard();
+
+    expect(await screen.findByText("Period expected 12/22/2026 · 4 days late")).toBeInTheDocument();
+    expect(screen.getByText("Next period predicted: 12/26/2026")).toBeInTheDocument();
+    expect(screen.getByText("Current Phase: Luteal")).toBeInTheDocument();
+    expect(screen.getByText("Day 33 · period 4 days late")).toBeInTheDocument();
+  });
+
+  it("leads with the estimated phase in GHOST and keeps the actual cycle day visible", async () => {
+    getPrediction.mockResolvedValue(prediction({
+      cycleDay: 147,
+      phase: "Luteal",
+      predictionState: "GHOST",
+      cycleStartDate: "2026-08-02",
+      expectedStartDate: "2026-08-30",
+      daysLate: 118,
+      projectedCycleDay: 2,
+      projectedPhase: "Menstrual",
+      projections: [
+        { startDate: "2026-12-25", periodEndDate: "2026-12-29" },
+        { startDate: "2027-01-22", periodEndDate: "2027-01-26" },
+      ],
+      ghostPromptDue: true,
+    }));
+
+    renderDashboard();
+
+    expect(await screen.findByText("Estimated Phase: Menstrual")).toBeInTheDocument();
+    expect(screen.getByText("Estimated cycle day 2")).toBeInTheDocument();
+    expect(screen.getByText("Actual cycle day 147 · period 118 days late")).toBeInTheDocument();
+    expect(screen.getByText("Estimated next period: 01/22/2027")).toBeInTheDocument();
+    expect(screen.getByText("Estimated Cycle Progress")).toBeInTheDocument();
+    expect(screen.getByText("Based on your estimated phase.")).toBeInTheDocument();
+    expect(screen.getByText("Nutrition for Menstrual")).toBeInTheDocument();
+  });
+
+  it("shows the actual phase and no estimate while a still-late answer is in effect", async () => {
+    getPrediction.mockResolvedValue(prediction({
+      cycleDay: 147,
+      phase: "Luteal",
+      predictionState: "GHOST",
+      cycleStartDate: "2026-08-02",
+      expectedStartDate: "2026-08-30",
+      daysLate: 118,
+      projections: [],
+      projectionsHidden: true,
+    }));
+
+    renderDashboard();
+
+    expect(await screen.findByText("Current Phase: Luteal")).toBeInTheDocument();
+    expect(screen.getByText("No estimate is shown while your period is late.")).toBeInTheDocument();
+    expect(screen.queryByText(/Estimated Phase/)).not.toBeInTheDocument();
+    expect(screen.getByText("Nutrition for Luteal")).toBeInTheDocument();
+  });
+
+  it("shows the backend's message when loading fails", async () => {
+    getPrediction.mockRejectedValue(new ApiError("Could not reach the server. Please try again.", 0));
+
+    renderDashboard();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load your cycle data: Could not reach the server. Please try again."
+    );
+  });
+});
