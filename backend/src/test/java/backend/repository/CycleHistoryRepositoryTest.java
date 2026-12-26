@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Repository tests against the cyclescope_test PostgreSQL database
@@ -59,6 +60,27 @@ class CycleHistoryRepositoryTest {
 
         assertTrue(cycleHistoryRepository.findById(anomalousId).orElseThrow().isAnomaly());
         assertFalse(cycleHistoryRepository.findById(normalId).orElseThrow().isAnomaly());
+    }
+
+    @Test
+    void lateAnswerAndUncertainStartArePersisted() {
+
+        CycleHistory answered = cycle(1, CycleStatus.ACTIVE);
+        answered.setLateConfirmedOn(LocalDate.of(2026, 3, 10));
+        answered.setStartDateUncertain(true);
+        CycleHistory unanswered = cycle(2, CycleStatus.COMPLETED);
+
+        Long answeredId = cycleHistoryRepository.save(answered).getId();
+        Long unansweredId = cycleHistoryRepository.save(unanswered).getId();
+        flushAndClear();
+
+        CycleHistory answeredRead = cycleHistoryRepository.findById(answeredId).orElseThrow();
+        CycleHistory unansweredRead = cycleHistoryRepository.findById(unansweredId).orElseThrow();
+
+        assertEquals(LocalDate.of(2026, 3, 10), answeredRead.getLateConfirmedOn());
+        assertTrue(answeredRead.isStartDateUncertain());
+        assertNull(unansweredRead.getLateConfirmedOn());
+        assertFalse(unansweredRead.isStartDateUncertain());
     }
 
     @Test

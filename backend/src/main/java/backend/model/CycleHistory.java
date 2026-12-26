@@ -42,6 +42,14 @@ public class CycleHistory {
     // prediction statistics because it entered Ghost mode 
     private boolean anomaly;
 
+    // Date the visitor answered "still late" to the Ghost prompt for this cycle;
+    // null when there is no answer
+    private LocalDate lateConfirmedOn;
+
+    // True when the visitor was not sure about this cycle's start date.
+    // Measurements that depend on it get half weight in historical statistics
+    private boolean startDateUncertain;
+
     // Stores the difference between a prediction and the actual cycle timing,
     // if prediction evaluation is used
     private Integer predictionErrorDays;
@@ -115,8 +123,24 @@ public class CycleHistory {
         return anomaly; 
     } 
     
-    public void setAnomaly(boolean anomaly) { 
-        this.anomaly = anomaly; 
+    public void setAnomaly(boolean anomaly) {
+        this.anomaly = anomaly;
+    }
+
+    public LocalDate getLateConfirmedOn() {
+        return lateConfirmedOn;
+    }
+
+    public void setLateConfirmedOn(LocalDate lateConfirmedOn) {
+        this.lateConfirmedOn = lateConfirmedOn;
+    }
+
+    public boolean isStartDateUncertain() {
+        return startDateUncertain;
+    }
+
+    public void setStartDateUncertain(boolean startDateUncertain) {
+        this.startDateUncertain = startDateUncertain;
     }
 
     public Integer getPredictionErrorDays() {

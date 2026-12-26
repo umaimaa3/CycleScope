@@ -109,7 +109,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 ### Backend
 - [x] Add `cycleStartDate`, `daysLate`, and `ovulationDay` to the prediction response.
   - Calculated by `PredictionEngine.calculateDaysLate` and `calculateOvulationDayIndex`; `ovulationDay` is 1-based, like `cycleDay`. Covered by `PredictionEngineTest`, `PredictionServiceTest`, and `PredictionControllerTest`.
-- [ ] Add the `late_confirmed_on` and `start_date_uncertain` columns with a migration.
+- [x] Add the `late_confirmed_on` and `start_date_uncertain` columns with a migration.
+  - `V3__add_late_answer_and_uncertain_start.sql`; persistence is covered by `CycleHistoryRepositoryTest`. Applied to the development database on 2026-12-25 after a backup (`cyclescope-2026-12-25-pre-v3.dump`); its one cycle was unchanged and received the defaults.
 - [ ] Record a "still late" answer, and return `ghostPromptDue` and `projectionsHidden`.
 - [ ] Accept "not sure about this date" when logging a period start, and give half weight to dependent measurements in historical statistics.
 - [ ] Undo the latest period start (reopening the previous cycle) and clear the active cycle's period end.
