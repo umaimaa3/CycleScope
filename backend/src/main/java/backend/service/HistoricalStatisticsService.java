@@ -8,12 +8,20 @@ import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class HistoricalStatisticsService {
 
     private static final int MIN_CYCLES_REQUIRED = 3;
     private static final int MAX_CYCLES_USED = 5;
+
+    // Multiplies the recency weight of a measurement that depends on an
+    // uncertain start date
+    private static final double UNCERTAIN_WEIGHT_FACTOR = 0.5;
 
     private final CycleHistoryRepository cycleHistoryRepository;
     private final CycleService cycleService;
@@ -37,7 +45,16 @@ public class HistoricalStatisticsService {
             return cycleData.getCycleLength();
         }
 
-        return calculateWeightedAverage(eligibleCycles, true);
+        // A cycle length also depends on the next cycle's start, which may
+        // belong to a completed cycle or to the active cycle
+        Set<Integer> uncertainStartCycleNumbers = findUncertainStartCycleNumbers();
+
+        return calculateWeightedAverage(
+                eligibleCycles,
+                true,
+                cycle -> cycle.isStartDateUncertain() ||
+                        uncertainStartCycleNumbers.contains(cycle.getCycleNumber() + 1)
+        );
     }
 
     // Returns the predicted period length using historical data when enough
@@ -51,7 +68,26 @@ public class HistoricalStatisticsService {
             return cycleData.getPeriodLength();
         }
 
-        return calculateWeightedAverage(eligibleCycles, false);
+        // A period length depends only on the cycle's own start
+        return calculateWeightedAverage(
+                eligibleCycles,
+                false,
+                CycleHistory::isStartDateUncertain
+        );
+    }
+
+    // Cycle numbers of completed and active cycles whose start date is uncertain
+    private Set<Integer> findUncertainStartCycleNumbers() {
+
+        Stream<CycleHistory> completedAndActive = Stream.concat(
+                cycleHistoryRepository.findAllByStatus(CycleStatus.COMPLETED).stream(),
+                cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE).stream()
+        );
+
+        return completedAndActive
+                .filter(CycleHistory::isStartDateUncertain)
+                .map(CycleHistory::getCycleNumber)
+                .collect(Collectors.toSet());
     }
 
     // Gets completed cycles, excludes anomalies, removes cycles without the
@@ -74,12 +110,14 @@ public class HistoricalStatisticsService {
 
     // Calculates a recency-weighted average.
     // Older cycles receive smaller weights and newer cycles receive larger weights.
+    // Measurements that depend on an uncertain start date get half weight.
     private int calculateWeightedAverage(
             List<CycleHistory> cycles,
-            boolean useCycleLength) {
+            boolean useCycleLength,
+            Predicate<CycleHistory> dependsOnUncertainStart) {
 
         double weightedSum = 0;
-        int totalWeight = 0;
+        double totalWeight = 0;
 
         for (int i = 0; i < cycles.size(); i++) {
 
@@ -89,7 +127,11 @@ public class HistoricalStatisticsService {
                     ? cycle.getActualCycleLength()
                     : cycle.getActualPeriodLength();
 
-            int weight = i + 1;
+            double weight = i + 1;
+
+            if (dependsOnUncertainStart.test(cycle)) {
+                weight *= UNCERTAIN_WEIGHT_FACTOR;
+            }
 
             weightedSum += value * weight;
             totalWeight += weight;

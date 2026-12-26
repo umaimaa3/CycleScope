@@ -113,7 +113,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `V3__add_late_answer_and_uncertain_start.sql`; persistence is covered by `CycleHistoryRepositoryTest`. Applied to the development database on 2026-12-25 after a backup (`cyclescope-2026-12-25-pre-v3.dump`); its one cycle was unchanged and received the defaults.
 - [x] Record a "still late" answer, and return `ghostPromptDue` and `projectionsHidden`.
   - `POST /api/cycle-history/{id}/still-late`; the rule is `PredictionEngine.isStillLateAnswerInEffect`. Covered by `CycleHistoryServiceTest`, `CycleHistoryControllerTest`, `PredictionEngineTest`, and `PredictionServiceTest` with mocked dependencies. With no cycle history, the prompt can be due but there is no cycle to store an answer on, so the frontend offers only logging a period start.
-- [ ] Accept "not sure about this date" when logging a period start, and give half weight to dependent measurements in historical statistics.
+- [x] Accept "not sure about this date" when logging a period start, and give half weight to dependent measurements in historical statistics.
+  - Optional `uncertain` in the `POST /api/cycle-history/start` body, stored as `startDateUncertain` on the new cycle. `HistoricalStatisticsService` looks up the next cycle's start among completed cycles and the active cycle. Covered by `HistoricalStatisticsServiceTest`, `CycleHistoryServiceTest`, and `CycleHistoryControllerTest` with mocked dependencies.
 - [ ] Undo the latest period start (reopening the previous cycle) and clear the active cycle's period end.
 - [ ] Add `GET /api/calendar-days` with confirmed, projected, and late days.
 

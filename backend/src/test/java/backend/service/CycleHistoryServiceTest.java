@@ -96,7 +96,7 @@ class CycleHistoryServiceTest {
     void nullStartDateIsRejected() {
 
         assertThrows(InvalidRequestException.class,
-                () -> cycleHistoryService.recordPeriodStart(null));
+                () -> cycleHistoryService.recordPeriodStart(null, false));
 
         verify(cycleHistoryRepository, never()).save(any());
     }
@@ -105,7 +105,7 @@ class CycleHistoryServiceTest {
     void futureStartIsRejected() {
 
         assertThrows(InvalidRequestException.class,
-                () -> cycleHistoryService.recordPeriodStart(TODAY.plusDays(1)));
+                () -> cycleHistoryService.recordPeriodStart(TODAY.plusDays(1), false));
 
         verify(cycleHistoryRepository, never()).save(any());
     }
@@ -116,7 +116,7 @@ class CycleHistoryServiceTest {
         CycleHistory activeCycle = givenLatestActiveCycle();
 
         assertThrows(InvalidRequestException.class,
-                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START));
+                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START, false));
 
         assertUnchanged(activeCycle);
         verify(cycleHistoryRepository, never()).save(any());
@@ -128,7 +128,7 @@ class CycleHistoryServiceTest {
         CycleHistory activeCycle = givenLatestActiveCycle();
 
         assertThrows(InvalidRequestException.class,
-                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START.minusDays(11)));
+                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START.minusDays(11), false));
 
         assertUnchanged(activeCycle);
         verify(cycleHistoryRepository, never()).save(any());
@@ -144,7 +144,7 @@ class CycleHistoryServiceTest {
         givenPredictedCycleLength(28);
 
         CycleHistory newCycle =
-                cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(1));
+                cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(1), false);
 
         assertEquals(2, newCycle.getCycleNumber());
         assertEquals(ACTIVE_START.plusDays(1), newCycle.getActualStartDate());
@@ -152,6 +152,7 @@ class CycleHistoryServiceTest {
 
         assertEquals(CycleStatus.COMPLETED, activeCycle.getStatus());
         assertEquals(1, activeCycle.getActualCycleLength());
+        assertFalse(newCycle.isStartDateUncertain());
 
         verify(cycleHistoryRepository).save(activeCycle);
         verify(cycleHistoryRepository).save(newCycle);
@@ -166,7 +167,7 @@ class CycleHistoryServiceTest {
                 .thenReturn(Optional.of(activeCycle));
         givenPredictedCycleLength(28);
 
-        CycleHistory newCycle = cycleHistoryService.recordPeriodStart(TODAY);
+        CycleHistory newCycle = cycleHistoryService.recordPeriodStart(TODAY, false);
 
         assertEquals(TODAY, newCycle.getActualStartDate());
         assertEquals(19, activeCycle.getActualCycleLength());
@@ -180,7 +181,7 @@ class CycleHistoryServiceTest {
         when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
                 .thenReturn(Optional.empty());
 
-        CycleHistory newCycle = cycleHistoryService.recordPeriodStart(ACTIVE_START);
+        CycleHistory newCycle = cycleHistoryService.recordPeriodStart(ACTIVE_START, false);
 
         assertEquals(1, newCycle.getCycleNumber());
         assertEquals(ACTIVE_START, newCycle.getActualStartDate());
@@ -205,7 +206,7 @@ class CycleHistoryServiceTest {
                 .thenReturn(Optional.of(activeCycle));
         givenPredictedCycleLength(predictedCycleLength);
 
-        cycleHistoryService.recordPeriodStart(TODAY);
+        cycleHistoryService.recordPeriodStart(TODAY, false);
 
         return activeCycle;
     }
@@ -245,7 +246,7 @@ class CycleHistoryServiceTest {
                     return 28;
                 });
 
-        cycleHistoryService.recordPeriodStart(TODAY);
+        cycleHistoryService.recordPeriodStart(TODAY, false);
 
         assertEquals(CycleStatus.ACTIVE, statusWhenRead[0]);
         assertEquals(CycleStatus.COMPLETED, activeCycle.getStatus());
@@ -384,5 +385,24 @@ class CycleHistoryServiceTest {
         assertEquals(TODAY, result.getLateConfirmedOn());
         assertEquals(CycleStatus.ACTIVE, result.getStatus());
         verify(cycleHistoryRepository).save(cycle);
+    }
+
+    // Uncertain start dates
+
+    @Test
+    void uncertainStartIsStoredOnTheNewCycleWithoutFlaggingTheCompletedCycle() {
+
+        CycleHistory activeCycle = givenLatestActiveCycle();
+
+        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+                .thenReturn(Optional.of(activeCycle));
+        givenPredictedCycleLength(28);
+
+        CycleHistory newCycle = cycleHistoryService.recordPeriodStart(TODAY, true);
+
+        assertTrue(newCycle.isStartDateUncertain());
+        assertFalse(activeCycle.isStartDateUncertain());
+        assertFalse(activeCycle.isAnomaly());
+        assertEquals(CycleStatus.COMPLETED, activeCycle.getStatus());
     }
 }

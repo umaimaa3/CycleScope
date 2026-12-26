@@ -164,12 +164,13 @@ public class CycleHistoryService {
     }
 
     // Records a new period start by completing the current cycle
-    // and creating a new active cycle
+    // and creating a new active cycle. startDateUncertain is stored on the new
+    // cycle; it does not affect anomaly marking of the completed cycle
     //
     // Throws InvalidRequestException without saving anything if the start date is invalid
     // @Transactional ensures both saves succeed or roll back together
     @Transactional
-    public CycleHistory recordPeriodStart(LocalDate actualStartDate) {
+    public CycleHistory recordPeriodStart(LocalDate actualStartDate, boolean startDateUncertain) {
 
         validatePeriodStart(actualStartDate);
 
@@ -199,6 +200,8 @@ public class CycleHistoryService {
                 getNextCycleNumber(),
                 actualStartDate
         );
+
+        newCycle.setStartDateUncertain(startDateUncertain);
 
         cycleHistoryRepository.save(newCycle);
 

@@ -58,11 +58,14 @@ public class CycleHistoryController {
     // Records a new period start and creates a new active cycle
     // Returns 400 Bad Request if the start date is missing, in the future,
     // or not after the latest recorded cycle's start
+    // The optional "uncertain" flag marks the new cycle's start date as uncertain
     @PostMapping("/start")
     public CycleHistory recordPeriodStart(
             @RequestBody RecordPeriodStartRequest request) {
 
-        return cycleHistoryService.recordPeriodStart(request.actualStartDate());
+        return cycleHistoryService.recordPeriodStart(
+                request.actualStartDate(),
+                request.isUncertain());
     }
 
     // POST /api/cycle-history/{id}/end

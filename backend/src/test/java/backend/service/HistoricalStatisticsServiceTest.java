@@ -15,8 +15,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 // Unit tests for the historical statistics rules, using mocked dependencies
@@ -77,6 +79,25 @@ class HistoricalStatisticsServiceTest {
         }
 
         return cycles;
+    }
+
+    // Marks the given cycles' start dates as uncertain
+    private List<CycleHistory> withUncertainStarts(List<CycleHistory> cycles, int... cycleNumbers) {
+
+        for (int cycleNumber : cycleNumbers) {
+            cycles.get(cycleNumber - 1).setStartDateUncertain(true);
+        }
+
+        return cycles;
+    }
+
+    private void givenActiveCycleWithUncertainStart(int cycleNumber) {
+
+        CycleHistory active = new CycleHistory(cycleNumber, LocalDate.of(2026, 12, 1));
+        active.setStartDateUncertain(true);
+
+        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+                .thenReturn(Optional.of(active));
     }
 
     private void givenCompletedCycles(List<CycleHistory> cycles) {
@@ -222,5 +243,85 @@ class HistoricalStatisticsServiceTest {
         givenCompletedCycles(cycles);
 
         assertEquals(5, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    // Uncertain start dates
+
+    @Test
+    void uncertainOwnStartHalvesCycleLengthWeight() {
+
+        // Weights 1, 2, 1.5: (26 + 56 + 45) / 4.5 = 28.22
+        // (without the uncertain start: 28.67, which rounds to 29)
+        givenCompletedCycles(withUncertainStarts(completedCycles(26, 28, 30), 3));
+
+        assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void uncertainNextActiveStartHalvesCycleLengthWeight() {
+
+        // Cycle 3's length ends at the active cycle 4's uncertain start
+        givenCompletedCycles(completedCycles(26, 28, 30));
+        givenActiveCycleWithUncertainStart(4);
+
+        assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void uncertainCompletedStartHalvesBothAdjacentCycleLengths() {
+
+        // Cycle 2's uncertain start affects cycle 1's length and its own.
+        // Weights 0.5, 1, 3: (20 + 28 + 84) / 4.5 = 29.33
+        // (without the uncertain start: 180 / 6 = 30)
+        givenCompletedCycles(withUncertainStarts(completedCycles(40, 28, 28), 2));
+
+        assertEquals(29, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void uncertainOwnStartHalvesPeriodLengthWeight() {
+
+        // Weights 1, 2, 1.5: (4 + 8 + 12) / 4.5 = 5.33
+        // (without the uncertain start: 36 / 6 = 6)
+        givenCompletedCycles(withUncertainStarts(completedCyclesWithPeriodLengths(4, 4, 8), 3));
+
+        assertEquals(5, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    @Test
+    void uncertainNextStartDoesNotAffectPeriodLength() {
+
+        givenCompletedCycles(completedCyclesWithPeriodLengths(4, 4, 8));
+
+        // Lenient: the period-length calculation does not read the next cycle at all
+        CycleHistory active = new CycleHistory(4, LocalDate.of(2026, 12, 1));
+        active.setStartDateUncertain(true);
+        lenient().when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+                .thenReturn(Optional.of(active));
+
+        assertEquals(6, historicalStatisticsService.getPredictedPeriodLength());
+    }
+
+    @Test
+    void halfWeightMeasurementsCountTowardsTheMinimum() {
+
+        // All three are half weight, so the weighted average is unchanged
+        // (28.67) and the fallback of 30 is not used
+        givenCompletedCycles(withUncertainStarts(completedCycles(26, 28, 30), 1, 2, 3));
+
+        assertEquals(29, historicalStatisticsService.getPredictedCycleLength());
+    }
+
+    @Test
+    void anomalousCycleIsExcludedEvenWhenItsStartIsUncertain() {
+
+        List<CycleHistory> cycles = completedCycles(28, 28, 28);
+        CycleHistory anomalous = completedCycle(4, 60, 5, true);
+        anomalous.setStartDateUncertain(true);
+        cycles.add(anomalous);
+
+        givenCompletedCycles(cycles);
+
+        assertEquals(28, historicalStatisticsService.getPredictedCycleLength());
     }
 }

@@ -49,7 +49,7 @@ class CycleHistoryControllerTest {
     @Test
     void validStartReturnsTheNewCycle() throws Exception {
 
-        when(cycleHistoryService.recordPeriodStart(START))
+        when(cycleHistoryService.recordPeriodStart(START, false))
                 .thenReturn(new CycleHistory(1, START));
 
         mockMvc.perform(post("/api/cycle-history/start")
@@ -63,7 +63,7 @@ class CycleHistoryControllerTest {
     @Test
     void invalidStartReturnsBadRequestWithMessage() throws Exception {
 
-        when(cycleHistoryService.recordPeriodStart(START))
+        when(cycleHistoryService.recordPeriodStart(START, false))
                 .thenThrow(new InvalidRequestException("actualStartDate cannot be in the future."));
 
         mockMvc.perform(post("/api/cycle-history/start")
@@ -154,5 +154,19 @@ class CycleHistoryControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(
                         "A still-late answer can only be recorded while the cycle is in the GHOST state."));
+    }
+
+    @Test
+    void uncertainStartIsPassedToTheService() throws Exception {
+
+        CycleHistory cycle = new CycleHistory(1, START);
+        cycle.setStartDateUncertain(true);
+        when(cycleHistoryService.recordPeriodStart(START, true)).thenReturn(cycle);
+
+        mockMvc.perform(post("/api/cycle-history/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"actualStartDate\": \"2026-10-01\", \"uncertain\": true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.startDateUncertain").value(true));
     }
 }
