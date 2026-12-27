@@ -62,6 +62,10 @@ public class CyclePredictionDTO {
     // once a period end is logged, otherwise the predicted periodLength
     private int phasePeriodLength;
 
+    // Earliest date a new period start may be logged for the active cycle;
+    // null when no cycle has been logged
+    private LocalDate earliestNextStartDate;
+
     // True in GHOST when the visitor should be asked whether the period has
     // started or is still late
     private boolean ghostPromptDue;
@@ -79,7 +83,8 @@ public class CyclePredictionDTO {
         PredictionState predictionState, LocalDate expectedStartDate, LocalDate ghostThresholdDate,
         Integer projectedCycleDay, String projectedPhase, List<ProjectedCycleDTO> projections,
         LocalDate cycleStartDate, int daysLate, int ovulationDay,
-        boolean ghostPromptDue, boolean projectionsHidden, int phasePeriodLength) {
+        boolean ghostPromptDue, boolean projectionsHidden, int phasePeriodLength,
+        LocalDate earliestNextStartDate) {
 
         this.cycleDayIndex = cycleDayIndex;
         this.cycleDay = cycleDay;
@@ -100,6 +105,7 @@ public class CyclePredictionDTO {
         this.ghostPromptDue = ghostPromptDue;
         this.projectionsHidden = projectionsHidden;
         this.phasePeriodLength = phasePeriodLength;
+        this.earliestNextStartDate = earliestNextStartDate;
     }
 
     public int getCycleDayIndex() { return cycleDayIndex; }
@@ -121,4 +127,5 @@ public class CyclePredictionDTO {
     public boolean isGhostPromptDue() { return ghostPromptDue; }
     public boolean isProjectionsHidden() { return projectionsHidden; }
     public int getPhasePeriodLength() { return phasePeriodLength; }
+    public LocalDate getEarliestNextStartDate() { return earliestNextStartDate; }
 }

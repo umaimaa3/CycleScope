@@ -13,12 +13,6 @@ function formatDate(dateString) {
   return `${month}/${day}/${year}`;
 }
 
-// The day after a "YYYY-MM-DD" date, as "YYYY-MM-DD"
-function nextDay(dateString) {
-  const [year, month, day] = dateString.split("-").map(Number);
-  return toIsoDate(new Date(year, month - 1, day + 1));
-}
-
 const boxStyle = {
   marginTop: "1rem",
   padding: "1rem",
@@ -140,7 +134,7 @@ function GhostPrompt({ prediction, onChange }) {
           <input
             type="date"
             value={startDate}
-            min={activeCycle ? nextDay(activeCycle.actualStartDate) : undefined}
+            min={prediction.earliestNextStartDate ?? undefined}
             max={today}
             onChange={(event) => setStartDate(event.target.value)}
           />

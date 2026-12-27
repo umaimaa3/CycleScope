@@ -298,6 +298,7 @@ function CalendarPage() {
             today={today}
             day={days[selectedDate]}
             activeCycle={activeCycle}
+            earliestStart={prediction.earliestNextStartDate}
             events={eventsOn(selectedDate)}
             onLogStart={handleLogStart}
             onLogEnd={handleLogEnd}

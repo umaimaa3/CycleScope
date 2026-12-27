@@ -17,7 +17,11 @@ vi.mock("../services/cycleHistoryService", () => ({
   recordStillLate: vi.fn(),
 }));
 
-const prediction = { expectedStartDate: "2026-08-30", daysLate: 118 };
+const prediction = {
+  expectedStartDate: "2026-08-30",
+  daysLate: 118,
+  earliestNextStartDate: "2026-08-16",
+};
 
 const cycleWithoutEnd = { id: 7, actualStartDate: "2026-08-01", actualEndDate: null };
 
@@ -76,7 +80,7 @@ describe("GhostPrompt", () => {
     expect(onChange).not.toHaveBeenCalled();
 
     const startInput = screen.getByLabelText("When did your period start?");
-    expect(startInput).toHaveAttribute("min", "2026-08-02");
+    expect(startInput).toHaveAttribute("min", "2026-08-16");
     fireEvent.change(startInput, { target: { value: "2026-12-24" } });
     await userEvent.click(screen.getByLabelText("Not sure about this date"));
     await userEvent.click(screen.getByRole("button", { name: "Log period start" }));
@@ -106,7 +110,10 @@ describe("GhostPrompt", () => {
   });
 
   it("offers only logging a start when no cycle has been logged", async () => {
-    await renderPrompt(null);
+    getCurrentCycle.mockResolvedValue(null);
+    const onChange = vi.fn();
+    render(<GhostPrompt prediction={{ ...prediction, earliestNextStartDate: null }} onChange={onChange} />);
+    await screen.findByText(/Has it started\?/);
 
     expect(screen.queryByRole("button", { name: "It's still late" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "It started, I didn't log it" }));

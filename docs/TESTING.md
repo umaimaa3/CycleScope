@@ -45,6 +45,8 @@ Use the commands and dependencies actually present in the repository.
 - [x] The new cycle is `ACTIVE`.
 - [x] Invalid or missing dates are handled appropriately.
   - A missing start date, a future start date, or a start date on or before the latest recorded cycle's start, is rejected before anything is saved. Today is accepted. The endpoint returns HTTP 400 Bad Request.
+- [x] A new start inside the active cycle's current period, or less than 15 days after its start, is rejected (400).
+  - Covered by `CycleHistoryServiceTest` (predicted period, logged period, minimum cycle length) and `PredictionEngineTest`. The calendar panel and Ghost prompt use `earliestNextStartDate` (`DayPanel.test.jsx`, `GhostPrompt.test.jsx`).
 
 Covered by `CycleHistoryServiceTest` using a mocked repository and a fixed clock, and by `CycleHistoryControllerTest` for the HTTP responses. Not yet verified: the `@Transactional` rollback (requires a database).
 

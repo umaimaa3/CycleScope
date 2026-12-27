@@ -121,6 +121,8 @@ class PredictionServiceTest {
         assertEquals(17, prediction.getOvulationDay());
         // No period end logged: the predicted period length
         assertEquals(6, prediction.getPhasePeriodLength());
+        // 15 days after the Oct 1 start, which is later than the end of its period
+        assertEquals(LocalDate.of(2026, 10, 16), prediction.getEarliestNextStartDate());
         assertFalse(prediction.isGhostPromptDue());
         assertFalse(prediction.isProjectionsHidden());
     }
@@ -137,6 +139,8 @@ class PredictionServiceTest {
         assertEquals(6, prediction.getCycleDay());
         assertEquals(LocalDate.of(2026, 11, 2), prediction.getPredictedStartDate());
         assertEquals(LocalDate.of(2026, 10, 5), prediction.getCycleStartDate());
+        // No logged cycle: any past date can be logged as a start
+        assertNull(prediction.getEarliestNextStartDate());
     }
 
     @Test

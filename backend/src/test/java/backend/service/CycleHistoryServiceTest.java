@@ -138,7 +138,7 @@ class CycleHistoryServiceTest {
     }
 
     @Test
-    void nextDayStartCompletesPreviousCycleAndCreatesNextActiveCycle() {
+    void startAfterTheMinimumCycleLengthCompletesPreviousCycleAndCreatesNextActiveCycle() {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
@@ -146,15 +146,16 @@ class CycleHistoryServiceTest {
                 .thenReturn(Optional.of(activeCycle));
         givenPredictedCycleLength(28);
 
+        // 15 days after the start: the shortest allowed cycle
         CycleHistory newCycle =
-                cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(1), false);
+                cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(15), false);
 
         assertEquals(2, newCycle.getCycleNumber());
-        assertEquals(ACTIVE_START.plusDays(1), newCycle.getActualStartDate());
+        assertEquals(ACTIVE_START.plusDays(15), newCycle.getActualStartDate());
         assertEquals(CycleStatus.ACTIVE, newCycle.getStatus());
 
         assertEquals(CycleStatus.COMPLETED, activeCycle.getStatus());
-        assertEquals(1, activeCycle.getActualCycleLength());
+        assertEquals(15, activeCycle.getActualCycleLength());
         assertFalse(newCycle.isStartDateUncertain());
 
         verify(cycleHistoryRepository).save(activeCycle);
@@ -523,5 +524,64 @@ class CycleHistoryServiceTest {
         assertEquals(ACTIVE_START, result.getActualStartDate());
         assertEquals(CycleStatus.ACTIVE, result.getStatus());
         verify(cycleHistoryRepository).save(cycle);
+    }
+
+    // A new start inside the current period, or too soon after the cycle's start
+
+    private CycleHistory givenActiveCycleWithEnd(LocalDate end) {
+
+        CycleHistory activeCycle = givenLatestActiveCycle();
+        activeCycle.setActualEndDate(end);
+
+        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+                .thenReturn(Optional.of(activeCycle));
+
+        return activeCycle;
+    }
+
+    @Test
+    void startInsideThePredictedPeriodIsRejected() {
+
+        // No end logged; the predicted period of 5 days runs Oct 1-5
+        CycleHistory activeCycle = givenActiveCycleWithEnd(null);
+        when(historicalStatisticsService.getPredictedPeriodLength()).thenReturn(5);
+
+        InvalidRequestException error = assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(4), false));
+
+        assertEquals("This date is part of the current period. Log it as the period end instead.",
+                error.getMessage());
+        assertUnchanged(activeCycle);
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void startInsideTheLoggedPeriodIsRejected() {
+
+        // A logged period running past the minimum cycle length (Oct 1-17)
+        CycleHistory activeCycle = givenActiveCycleWithEnd(ACTIVE_START.plusDays(16));
+
+        InvalidRequestException error = assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(16), false));
+
+        assertEquals("This date is part of the current period. Log it as the period end instead.",
+                error.getMessage());
+        assertUnchanged(activeCycle);
+        verify(historicalStatisticsService, never()).getPredictedPeriodLength();
+    }
+
+    @Test
+    void startLessThanTheMinimumCycleLengthAfterTheCycleStartIsRejected() {
+
+        // Period Oct 1-5; the earliest new start is Oct 16
+        CycleHistory activeCycle = givenActiveCycleWithEnd(ACTIVE_START.plusDays(4));
+
+        InvalidRequestException error = assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodStart(ACTIVE_START.plusDays(14), false));
+
+        assertEquals("A new period can start at the earliest on 2026-10-16, "
+                + "15 days after the current cycle's start.", error.getMessage());
+        assertUnchanged(activeCycle);
+        verify(cycleHistoryRepository, never()).save(any());
     }
 }

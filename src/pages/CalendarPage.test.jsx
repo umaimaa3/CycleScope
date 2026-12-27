@@ -31,6 +31,7 @@ function prediction(overrides = {}) {
   return {
     predictionState: "NORMAL",
     cycleStartDate: "2026-12-01",
+    earliestNextStartDate: "2026-12-16",
     projectionsHidden: false,
     projections: [
       { startDate: "2026-12-29", periodEndDate: "2027-01-02" },

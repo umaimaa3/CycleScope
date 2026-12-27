@@ -122,6 +122,35 @@ public class PredictionEngine {
                 today.isBefore(lateConfirmedOn.plusDays(predictedCycleLength));
     }
 
+    // Shortest allowed actual cycle length, matching the setup page's minimum
+    public static final int MINIMUM_CYCLE_LENGTH = 15;
+
+    // Last day of the active cycle's current period: the logged end, or the
+    // start plus the predicted period length when no end is logged
+    public static LocalDate calculateCurrentPeriodEndDate(
+            LocalDate cycleStartDate,
+            LocalDate loggedEndDate,
+            int predictedPeriodLength) {
+
+        return loggedEndDate != null
+                ? loggedEndDate
+                : cycleStartDate.plusDays(predictedPeriodLength - 1);
+    }
+
+    // Earliest date a new period start may be logged: after the current
+    // period, and at least MINIMUM_CYCLE_LENGTH days after the cycle's start
+    public static LocalDate calculateEarliestNextStartDate(
+            LocalDate cycleStartDate,
+            LocalDate loggedEndDate,
+            int predictedPeriodLength) {
+
+        LocalDate afterPeriod = calculateCurrentPeriodEndDate(
+                cycleStartDate, loggedEndDate, predictedPeriodLength).plusDays(1);
+        LocalDate minimumCycleEnd = cycleStartDate.plusDays(MINIMUM_CYCLE_LENGTH);
+
+        return afterPeriod.isAfter(minimumCycleEnd) ? afterPeriod : minimumCycleEnd;
+    }
+
     // The period length used for a confirmed cycle's phases: the logged period
     // length once an end has been logged, otherwise the predicted period length.
     // Projected cycles always use the predicted period length

@@ -91,7 +91,8 @@ public class PredictionService {
         LocalDate predictedStartDate, 
         LocalDate predictedEndDate,
         LocalDate lateConfirmedOn,
-        Integer loggedPeriodLength) {
+        Integer loggedPeriodLength,
+        LocalDate earliestNextStartDate) {
 
         LocalDate today = LocalDate.now(clock);
 
@@ -216,7 +217,8 @@ public class PredictionService {
                 PredictionEngine.calculateOvulationDayIndex(predictedCycleLength) + 1,
                 ghostPromptDue,
                 projectionsHidden,
-                phasePeriodLength
+                phasePeriodLength,
+                earliestNextStartDate
         );
     }
 
@@ -265,7 +267,14 @@ public class PredictionService {
                 predictedStartDate, 
                 predictedEndDate,
                 currentCycle.map(CycleHistory::getLateConfirmedOn).orElse(null),
-                currentCycle.map(CycleHistory::getActualPeriodLength).orElse(null)
+                currentCycle.map(CycleHistory::getActualPeriodLength).orElse(null),
+                // Same rule that CycleHistoryService uses to validate a new start
+                currentCycle
+                        .map(cycle -> PredictionEngine.calculateEarliestNextStartDate(
+                                cycle.getActualStartDate(),
+                                cycle.getActualEndDate(),
+                                predictedPeriodLength))
+                        .orElse(null)
         );
     }
 }

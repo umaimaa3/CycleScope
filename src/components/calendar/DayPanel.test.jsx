@@ -6,6 +6,8 @@ import { ApiError } from "../../services/apiClient";
 
 const TODAY = "2026-12-26";
 const activeCycle = { id: 7, actualStartDate: "2026-12-01", actualEndDate: "2026-12-05" };
+// 15 days after the active cycle's start
+const EARLIEST_START = "2026-12-16";
 
 function renderPanel(props = {}) {
   const handlers = {
@@ -24,6 +26,7 @@ function renderPanel(props = {}) {
       today={TODAY}
       day={undefined}
       activeCycle={activeCycle}
+      earliestStart={EARLIEST_START}
       events={[]}
       {...handlers}
       {...props}
@@ -52,7 +55,7 @@ describe("DayPanel", () => {
     renderPanel({ date: "2026-12-27" });
 
     expect(screen.queryByRole("button", { name: "Log period start" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Log period end" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "New task" })).toBeInTheDocument();
   });
 
@@ -60,7 +63,27 @@ describe("DayPanel", () => {
     renderPanel({ date: "2026-11-30" });
 
     expect(screen.queryByRole("button", { name: "Log period start" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Log period end" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
+  });
+
+  it("offers only the period end inside the current period", () => {
+    renderPanel({ date: "2026-12-03" });
+
+    expect(screen.queryByRole("button", { name: "Log period start" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Period ended on this day" })).toBeInTheDocument();
+  });
+
+  it("explains when a new period can start", () => {
+    renderPanel({ date: "2026-12-10" });
+
+    expect(screen.queryByRole("button", { name: "Log period start" })).not.toBeInTheDocument();
+    expect(screen.getByText("A new period can start from 12/16/2026.")).toBeInTheDocument();
+  });
+
+  it("offers a new start from the earliest start date", () => {
+    renderPanel({ date: EARLIEST_START });
+
+    expect(screen.getByRole("button", { name: "Log period start" })).toBeInTheDocument();
   });
 
   it("logs a period start with the uncertain flag", async () => {
@@ -75,16 +98,16 @@ describe("DayPanel", () => {
   it("logs a period end for the active cycle", async () => {
     const { onLogEnd } = renderPanel({ date: "2026-12-06" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Log period end" }));
+    await userEvent.click(screen.getByRole("button", { name: "Period ended on this day" }));
 
     expect(onLogEnd).toHaveBeenCalledWith("2026-12-06");
   });
 
   it("offers any date when no cycle has been logged", () => {
-    renderPanel({ activeCycle: null, date: "2026-01-01" });
+    renderPanel({ activeCycle: null, earliestStart: null, date: "2026-01-01" });
 
     expect(screen.getByRole("button", { name: "Log period start" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Log period end" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
   });
 
   it("undoes the active cycle's start only after confirmation", async () => {

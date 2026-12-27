@@ -39,13 +39,17 @@ function describeDay(day) {
 // logging and corrections (PROJECT_SPEC.md Section 4, "Calendar" and
 // "Correcting logged dates"), and the date's calendar events.
 //
-// Period actions are offered only for today and past dates. The backend
-// enforces the same rules and its messages are shown on failure.
+// Period actions are offered only for today and past dates. A new start is
+// offered only from earliestStart (the backend's earliestNextStartDate: after
+// the current period, and at least 15 days after the cycle's start); dates
+// inside the current period offer only the period end. The backend enforces
+// the same rules and its messages are shown on failure.
 function DayPanel({
   date,
   today,
   day,
   activeCycle,
+  earliestStart,
   events,
   onLogStart,
   onLogEnd,
@@ -63,7 +67,10 @@ function DayPanel({
   const [error, setError] = useState(null);
 
   const notFuture = date <= today;
-  const canLogStart = notFuture && (!activeCycle || date > activeCycle.actualStartDate);
+  const canLogStart = notFuture && (!activeCycle || (earliestStart != null && date >= earliestStart));
+  const startNotYetPossible =
+    notFuture && activeCycle != null && earliestStart != null &&
+    date > activeCycle.actualStartDate && date < earliestStart;
   const canLogEnd = notFuture && activeCycle != null && date >= activeCycle.actualStartDate;
   const isActiveStart = activeCycle != null && date === activeCycle.actualStartDate;
   const isActiveEnd = activeCycle != null && date === activeCycle.actualEndDate;
@@ -146,9 +153,15 @@ function DayPanel({
           {canLogEnd && (
             <div style={{ marginBottom: "0.75rem" }}>
               <button style={buttonStyle} disabled={busy} onClick={() => run(() => onLogEnd(date))}>
-                Log period end
+                Period ended on this day
               </button>
             </div>
+          )}
+
+          {startNotYetPossible && (
+            <p style={{ fontSize: "0.85rem" }}>
+              A new period can start from {formatDate(earliestStart)}.
+            </p>
           )}
 
           {isActiveStart && (

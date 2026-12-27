@@ -175,4 +175,21 @@ class PredictionEngineTest {
         assertFalse(PredictionEngine.isStillLateAnswerInEffect(answeredOn, 28, answeredOn.plusDays(28)));
         assertFalse(PredictionEngine.isStillLateAnswerInEffect(null, 28, answeredOn));
     }
+
+    @Test
+    void currentPeriodEndIsTheLoggedEndOrThePredictedPeriod() {
+
+        assertEquals(date(1, 7), PredictionEngine.calculateCurrentPeriodEndDate(START, date(1, 7), 5));
+        // Predicted 5-day period from Jan 1
+        assertEquals(date(1, 5), PredictionEngine.calculateCurrentPeriodEndDate(START, null, 5));
+    }
+
+    @Test
+    void earliestNextStartIsAfterThePeriodAndTheMinimumCycleLength() {
+
+        // Usually the minimum cycle length decides: Jan 1 + 15
+        assertEquals(date(1, 16), PredictionEngine.calculateEarliestNextStartDate(START, null, 5));
+        // A logged period running past it moves the earliest start to the next day
+        assertEquals(date(1, 21), PredictionEngine.calculateEarliestNextStartDate(START, date(1, 20), 5));
+    }
 }

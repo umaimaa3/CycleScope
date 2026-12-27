@@ -161,6 +161,43 @@ public class CycleHistoryService {
             throw new InvalidRequestException(
                     "actualStartDate must be after the latest recorded period start.");
         }
+
+        Optional<CycleHistory> activeCycle = getCurrentCycle();
+
+        if (activeCycle.isPresent()) {
+            validateAgainstActiveCycle(activeCycle.get(), actualStartDate);
+        }
+    }
+
+    // A new period cannot start inside the active cycle's current period, or
+    // less than PredictionEngine.MINIMUM_CYCLE_LENGTH days after its start
+    private void validateAgainstActiveCycle(CycleHistory activeCycle, LocalDate actualStartDate) {
+
+        LocalDate cycleStart = activeCycle.getActualStartDate();
+        LocalDate loggedEnd = activeCycle.getActualEndDate();
+
+        // The predicted period length is only needed when no end is logged
+        int predictedPeriodLength = loggedEnd == null
+                ? historicalStatisticsService.getPredictedPeriodLength()
+                : 0;
+
+        LocalDate currentPeriodEnd = PredictionEngine.calculateCurrentPeriodEndDate(
+                cycleStart, loggedEnd, predictedPeriodLength);
+
+        if (!actualStartDate.isAfter(currentPeriodEnd)) {
+            throw new InvalidRequestException(
+                    "This date is part of the current period. Log it as the period end instead.");
+        }
+
+        LocalDate earliestStart = PredictionEngine.calculateEarliestNextStartDate(
+                cycleStart, loggedEnd, predictedPeriodLength);
+
+        if (actualStartDate.isBefore(earliestStart)) {
+            throw new InvalidRequestException(
+                    "A new period can start at the earliest on " + earliestStart
+                            + ", " + PredictionEngine.MINIMUM_CYCLE_LENGTH
+                            + " days after the current cycle's start.");
+        }
     }
 
     // Records a new period start by completing the current cycle
