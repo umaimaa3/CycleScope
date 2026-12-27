@@ -188,6 +188,23 @@ function DashboardPage() {
             />
           )}
 
+          <Link to={`/calendar?date=${todayKey}`}>
+            <button
+              style={{
+                marginTop: "0.75rem",
+                marginRight: "0.5rem",
+                padding: "0.6rem 1rem",
+                borderRadius: "10px",
+                border: "none",
+                background: "#fca5a5",
+                fontWeight: "600",
+                cursor: "pointer"
+              }}
+            >
+              Log period
+            </button>
+          </Link>
+
           <Link to="/setup">
             <button
               style={{

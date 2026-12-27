@@ -131,11 +131,13 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `GhostPrompt` appears while `ghostPromptDue` is true. "It's still late" records the answer; "It started, I didn't log it" asks for the late cycle's period end (with "Skip, I don't remember") and then the new start (with "Not sure about this date"). With no cycle history, only logging a start is offered. The Dashboard reloads the prediction after saving. Covered by `GhostPrompt.test.jsx` and `DashboardPage.test.jsx` with mocked services. Browser check deferred until the calendar's undo button exists, so the test can be undone (decided on 2026-12-26).
 - [x] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.
   - The Dashboard and Nutrition page choose the phase with the same helper (`src/utils/displayPhase.js`). The Nutrition page also shows loading errors. Covered by `NutritionPage.test.jsx` and `displayPhase.test.js` with mocked services.
-- [ ] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.
+- [x] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.
+  - One request per month grid (42 days). Navigation runs from the month of the first logged cycle to the month of the last projected period end. Covered by `CalendarPage.test.jsx` with mocked services; not yet checked in a browser.
   - While a "still late" answer is in effect, show a note explaining that no estimates are shown (decided on 2026-12-25).
-- [ ] Calendar: tap a date to log a period start (with "not sure about this date") or end, or add a calendar event; undo the latest start and clear the period end.
-- [ ] Dashboard: add a "Log period" button that opens the calendar with today selected.
-  - Moved to the calendar work, because it needs the calendar's date panel.
+- [x] Calendar: tap a date to log a period start (with "not sure about this date") or end, or add a calendar event; undo the latest start and clear the period end.
+  - `DayPanel`: undo appears on the active cycle's start date (with confirmation), and clear on its end date. Covered by `DayPanel.test.jsx`; not yet checked in a browser.
+- [x] Dashboard: add a "Log period" button that opens the calendar with today selected.
+  - Links to `/calendar?date=<today>`.
 - [ ] Fix the pre-existing lint errors in files that are changed.
 - [ ] Test frontend behavior against backend responses.
 

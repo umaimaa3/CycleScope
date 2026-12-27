@@ -84,6 +84,8 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Next period expected: 01/14/2027")).toBeInTheDocument();
     expect(screen.getByText("Current Phase: Follicular")).toBeInTheDocument();
     expect(screen.getByText("Nutrition for Follicular")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log period" }))
+      .toHaveAttribute("href", "/calendar?date=2026-12-26");
   });
 
   it("shows how late the period is when EXTENDED", async () => {

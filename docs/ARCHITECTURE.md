@@ -18,15 +18,11 @@ React pages call the backend through `fetch` wrappers in `src/services/`. Contro
 Verified by inspecting the code on 2026-11-10. These describe the current state, not the target design. Remove an item once it is resolved.
 
 - All tables are global. `CycleData` is read as the first row, and the active cycle is read with a single-result `findByStatus(ACTIVE)` query. There is no per-session data scope.
-- The Calendar page calculates phases in the frontend (`src/utils/phaseUtils.js`) from `CycleData.lastPeriod`, wrapping the cycle day with a modulo. It ignores `CycleHistory` and fabricates a new cycle when a cycle is late.
-- The Dashboard displays `CycleData.lastPeriod` as the last period start, while the prediction uses the active `CycleHistory` start when one exists.
-- `PhaseTimeline` repeats the ovulation-day calculation without the backend's minimum of day 10.
-- There is no frontend for recording period starts or ends. `CycleHistoryController` is the only controller without `@CrossOrigin`.
 - There is no task, energy, or planner code.
 - The frontend API URLs are hardcoded to `http://localhost:8080`. Allowed CORS origins are configurable (Section 11).
 - The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
 - Creating a symptom log or calendar event saves the request body directly, so a request that includes an existing record's `id` overwrites that record. This must be closed when records are scoped to workspaces (Milestone 4).
-- The frontend does not yet display backend error messages; a rejected request fails silently in the UI.
+- The setup page (`/setup`) does not display backend error messages; a rejected save fails silently. The other pages show them (Section 7).
 
 ## 2. Intended Backend Structure
 

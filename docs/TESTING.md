@@ -210,8 +210,10 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
   - Backend: all endpoints return `ProblemDetail` errors with 400, 404, or 409. Covered by the service tests and by `CycleHistoryControllerTest` and `CycleControllerTest`. Frontend display of these errors is not yet implemented.
 - [ ] Empty or missing data is handled gracefully.
 - [ ] Loading and error states are usable.
-- [ ] The frontend displays confirmed data and projections distinctly.
-- [ ] Cycle calculations are not duplicated in frontend components.
+- [x] The frontend displays confirmed data and projections distinctly.
+  - Calendar: lighter colours and italic phase names for estimates, solid and dashed outlines for logged and estimated period days (`CalendarPage.test.jsx`). Dashboard and Nutrition: estimates are labelled.
+- [x] Cycle calculations are not duplicated in frontend components.
+  - `src/utils/phaseUtils.js` was removed; the calendar, Dashboard, and `PhaseTimeline` use backend values only.
 - [ ] Existing API consumers continue to work after changes.
 - [x] The Dashboard shows the projected phase as an estimate in `GHOST`, with the actual cycle day and days late.
   - `DashboardPage.test.jsx` covers `NORMAL`, `EXTENDED`, `GHOST`, a "still late" answer, and a load error, with mocked services.
@@ -219,9 +221,11 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
   - `GhostPrompt.test.jsx`, which also covers skipping the end, an end already logged, no cycle history, the "still late" answer, and a backend error.
 - [x] `PhaseTimeline` stays within the bar on a late cycle.
   - `PhaseTimeline.test.jsx`, which also checks the phase segments against the backend's ovulation day.
-- [ ] Period actions are offered only for today and past dates.
-- [ ] Undoing a period start asks for confirmation.
+- [x] Period actions are offered only for today and past dates.
+- [x] Undoing a period start asks for confirmation.
+  - Both covered by `DayPanel.test.jsx`.
 - [ ] Backend error messages are shown on the page.
+  - Shown on the Dashboard, Calendar, Nutrition page, Ghost prompt, and date panel (covered by their tests). Not yet on the setup page.
 
 ## 8. Nutrition Insights
 
