@@ -6,6 +6,7 @@ import { phaseInfo } from "../data/phaseInfo";
 import { Link } from "react-router-dom";
 import { getPrediction } from "../services/predictionService";
 import { toIsoDate } from "../utils/dateUtils";
+import { describeCycle } from "../utils/displayPhase";
 import {
   getSymptomLogs,
   addSymptomLog,
@@ -20,22 +21,6 @@ function formatDate(dateString) {
 
 function pluralDays(count) {
   return `${count} ${count === 1 ? "day" : "days"}`;
-}
-
-// What the Dashboard shows for the current cycle, chosen from backend fields
-// (PROJECT_SPEC.md Section 4, "Phase display while in GHOST"). In GHOST the
-// main phase is the projected phase, labelled as an estimate; while a
-// "still late" answer hides projections, the actual phase is shown.
-function describeCycle(prediction) {
-  const showEstimate =
-    prediction.predictionState === "GHOST" && prediction.projectedPhase != null;
-
-  return {
-    showEstimate,
-    phase: showEstimate ? prediction.projectedPhase : prediction.phase,
-    cycleDay: showEstimate ? prediction.projectedCycleDay : prediction.cycleDay,
-    periodLength: showEstimate ? prediction.periodLength : prediction.phasePeriodLength,
-  };
 }
 
 // The one line about the expected period, from logged data only. Estimates

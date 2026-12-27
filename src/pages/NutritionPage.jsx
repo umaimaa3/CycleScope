@@ -5,12 +5,14 @@ import {
   getCravingSuggestions
 } from "../services/nutritionService";
 import { useState, useEffect } from "react";
+import { describeCycle } from "../utils/displayPhase";
 
 
 function NutritionPage() {
 
     const [prediction, setPrediction] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
 
     const [craving, setCraving] = useState("");
     const [results, setResults] = useState([]);
@@ -18,10 +20,13 @@ function NutritionPage() {
     
     useEffect(() => {
         async function loadPrediction() {
-            const data = await getPrediction();
-
-            setPrediction(data);
-            setLoading(false);
+            try {
+                setPrediction(await getPrediction());
+            } catch (error) {
+                setLoadError(error.message);
+            } finally {
+                setLoading(false);
+            }
         }
 
         loadPrediction();
@@ -32,11 +37,12 @@ function NutritionPage() {
         return <p>Loading nutrition...</p>;
     }
 
-    if (!prediction) {
-        return <p>No cycle data found.</p>;
+    if (loadError) {
+        return <p role="alert">Could not load your cycle data: {loadError}</p>;
     }
 
-    const phase = prediction.phase;
+    // Same phase as the Dashboard, including the estimate in GHOST
+    const { phase, showEstimate } = describeCycle(prediction);
     const phaseData = getNutritionForPhase(phase);
     
 
@@ -65,6 +71,10 @@ function NutritionPage() {
 
                 {/* Overview */}
                 <h2>Phase Nutrition</h2>
+
+                {showEstimate && (
+                    <p>Based on your estimated phase ({phase}).</p>
+                )}
 
                 <p>
                     {phaseData.overview}
