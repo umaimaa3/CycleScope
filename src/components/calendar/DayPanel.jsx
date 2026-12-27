@@ -68,9 +68,6 @@ function DayPanel({
 
   const notFuture = date <= today;
   const canLogStart = notFuture && (!activeCycle || (earliestStart != null && date >= earliestStart));
-  const startNotYetPossible =
-    notFuture && activeCycle != null && earliestStart != null &&
-    date > activeCycle.actualStartDate && date < earliestStart;
   const canLogEnd = notFuture && activeCycle != null && date >= activeCycle.actualStartDate;
   const isActiveStart = activeCycle != null && date === activeCycle.actualStartDate;
   const isActiveEnd = activeCycle != null && date === activeCycle.actualEndDate;
@@ -138,14 +135,14 @@ function DayPanel({
             <div style={{ marginBottom: "0.75rem" }}>
               <button style={buttonStyle} disabled={busy} onClick={handleLogStart}>
                 Log period start
-              </button>{" "}
-              <label>
+              </button>
+              <label style={{ display: "block", marginTop: "0.4rem" }}>
                 <input
                   type="checkbox"
                   checked={uncertain}
                   onChange={(event) => setUncertain(event.target.checked)}
                 />{" "}
-                Not sure about this date
+                I am unsure about this date
               </label>
             </div>
           )}
@@ -156,12 +153,6 @@ function DayPanel({
                 Period ended on this day
               </button>
             </div>
-          )}
-
-          {startNotYetPossible && (
-            <p style={{ fontSize: "0.85rem" }}>
-              A new period can start from {formatDate(earliestStart)}.
-            </p>
           )}
 
           {isActiveStart && (

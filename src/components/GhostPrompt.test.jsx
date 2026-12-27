@@ -82,7 +82,7 @@ describe("GhostPrompt", () => {
     const startInput = screen.getByLabelText("When did your period start?");
     expect(startInput).toHaveAttribute("min", "2026-08-16");
     fireEvent.change(startInput, { target: { value: "2026-12-24" } });
-    await userEvent.click(screen.getByLabelText("Not sure about this date"));
+    await userEvent.click(screen.getByLabelText("I am unsure about this date"));
     await userEvent.click(screen.getByRole("button", { name: "Log period start" }));
 
     expect(recordPeriodStart).toHaveBeenCalledWith("2026-12-24", true);

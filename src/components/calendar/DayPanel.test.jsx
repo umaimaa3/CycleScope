@@ -73,11 +73,11 @@ describe("DayPanel", () => {
     expect(screen.getByRole("button", { name: "Period ended on this day" })).toBeInTheDocument();
   });
 
-  it("explains when a new period can start", () => {
+  it("offers no new start after the period but before the earliest start date", () => {
     renderPanel({ date: "2026-12-10" });
 
     expect(screen.queryByRole("button", { name: "Log period start" })).not.toBeInTheDocument();
-    expect(screen.getByText("A new period can start from 12/16/2026.")).toBeInTheDocument();
+    expect(screen.queryByText(/can start/)).not.toBeInTheDocument();
   });
 
   it("offers a new start from the earliest start date", () => {
@@ -89,7 +89,7 @@ describe("DayPanel", () => {
   it("logs a period start with the uncertain flag", async () => {
     const { onLogStart } = renderPanel();
 
-    await userEvent.click(screen.getByLabelText("Not sure about this date"));
+    await userEvent.click(screen.getByLabelText("I am unsure about this date"));
     await userEvent.click(screen.getByRole("button", { name: "Log period start" }));
 
     expect(onLogStart).toHaveBeenCalledWith(TODAY, true);

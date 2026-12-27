@@ -146,7 +146,7 @@ function GhostPrompt({ prediction, onChange }) {
               checked={uncertain}
               onChange={(event) => setUncertain(event.target.checked)}
             />{" "}
-            Not sure about this date
+            I am unsure about this date
           </label>
         </div>
         <button style={buttonStyle} disabled={!startDate || saving} onClick={handleSaveStart}>
