@@ -123,8 +123,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 ### Frontend
 - [x] Add Vitest and React Testing Library, and an `npm test` script.
   - With jsdom; first tests for `toIsoDate` and `NavBar` (`TESTING.md` Section 2).
-- [ ] Add a shared fetch helper that shows backend error messages, and handle loading, empty, and error states.
-  - Helper done: `src/services/apiClient.js` throws an `ApiError` with the backend's `ProblemDetail` message, and all services use it (`apiClient.test.js`). Pages do not yet display errors or loading states.
+- [x] Add a shared fetch helper that shows backend error messages, and handle loading, empty, and error states.
+  - `src/services/apiClient.js` throws an `ApiError` with the backend's `ProblemDetail` message, and all services use it (`apiClient.test.js`). Every page shows a loading state and the backend's error messages. The setup page was the last, on 2026-12-27: a rejected save now shows the message and stays on the page (`InputPage.test.jsx`). With no cycle history, the Dashboard and Ghost prompt offer logging a first period start.
 - [x] Dashboard: show the confirmed cycle start, prediction state, days late, and the `GHOST` phase display; fix `PhaseTimeline` on late cycles and use the backend's ovulation day.
   - The Dashboard now uses only the prediction (no longer `CycleData`), shows load and symptom errors, and passes the estimated phase to the nutrition plate in `GHOST`. `PhaseTimeline` uses `ovulationDay` and `phasePeriodLength` from the backend and keeps its marker inside the bar. Covered by `DashboardPage.test.jsx` and `PhaseTimeline.test.jsx` with mocked services. Checked in a browser on 2026-12-26 against the development database (`GHOST`); this led to showing one period line per state.
 - [x] Dashboard: show the Ghost prompt, asking for a missing period end before the new period start.
