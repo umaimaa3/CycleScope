@@ -8,7 +8,7 @@
 - **Future Prediction:** A dynamically calculated estimate of a future period. It is not stored as a `CycleHistory` record.
 - **Ghost Projection:** A hypothetical timeline used when a cycle extends beyond the app's defined threshold. It does not represent a confirmed biological event and is never persisted as actual cycle history.
 - **Anomalous Cycle:** A cycle excluded from historical prediction statistics under the app's anomaly-handling rules. A cycle is marked anomalous when it is completed with an actual cycle length of at least the predicted cycle length plus 15 days, the same comparison as the `GHOST` state. It remains part of confirmed history.
-- **Uncertain Start Date:** A period start logged with "not sure about this date" (`start_date_uncertain`). Measurements that depend on it get half weight in historical statistics. It does not make a cycle anomalous.
+- **Uncertain Start Date:** A period start logged with "I am unsure about this date" (`start_date_uncertain`). Measurements that depend on it get half weight in historical statistics. It does not make a cycle anomalous.
 - **Undo Period Start:** Deleting the active cycle and reopening the previous cycle as `ACTIVE`, used to correct a wrongly logged period start.
 
 ## Prediction Behavior

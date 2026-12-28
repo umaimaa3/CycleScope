@@ -164,7 +164,7 @@ Decided on 2026-12-25 for Milestone 3. When the active cycle is in `GHOST`, the 
 
 ### Uncertain start dates (decided)
 
-- Whenever a period start is logged, the visitor can tick "not sure about this date". It is stored as `start_date_uncertain` on the new cycle.
+- Whenever a period start is logged, the visitor can tick "I am unsure about this date". It is stored as `start_date_uncertain` on the new cycle.
 - An uncertain start date affects two measurements: the length of the cycle it completes, and the new cycle's own cycle and period lengths.
 - In historical statistics, a cycle length gets half weight if the cycle's own start or the next cycle's start is uncertain. A period length gets half weight if the cycle's own start is uncertain.
 - The half weight multiplies the existing recency weight. A half-weight measurement still counts towards the three-measurement minimum.
@@ -177,7 +177,7 @@ Decided on 2026-12-26, after a browser test showed that days of the same period 
 - A new period start cannot fall inside the active cycle's current period: from its start through the logged end, or through the start plus the predicted period length minus one day when no end is logged. Those dates can only be logged as the period end.
 - A new period start must be at least 15 days after the active cycle's start (`PredictionEngine.MINIMUM_CYCLE_LENGTH`), matching the setup page's minimum cycle length.
 - The days between a logged start and a logged end are logged period days; there is no separate logging of individual days.
-- The prediction response returns `earliestNextStartDate`, calculated by the same function the backend uses to validate a start, so the calendar and the Ghost prompt follow the same rule. It is null when no cycle has been logged.
+- The prediction response returns `earliestNextStartDate`, calculated by the same function the backend uses to validate a start, so the calendar and the Ghost prompt follow the same rule. It is null when no cycle has been logged. The calendar offers "Log period start" only from that date and shows no hint on earlier dates (decided on 2026-12-26).
 
 ### Correcting logged dates (decided)
 
