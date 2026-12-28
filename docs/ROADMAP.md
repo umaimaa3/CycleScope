@@ -116,7 +116,7 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Accept "I am unsure about this date" when logging a period start, and give half weight to dependent measurements in historical statistics.
   - Optional `uncertain` in the `POST /api/cycle-history/start` body, stored as `startDateUncertain` on the new cycle. `HistoricalStatisticsService` looks up the next cycle's start among completed cycles and the active cycle. Covered by `HistoricalStatisticsServiceTest`, `CycleHistoryServiceTest`, and `CycleHistoryControllerTest` with mocked dependencies.
 - [x] Undo the latest period start (reopening the previous cycle) and clear the active cycle's period end.
-  - `DELETE /api/cycle-history/{id}` and `DELETE /api/cycle-history/{id}/end`, active cycle only. Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` with a mocked repository; the deletion and reopening are not yet verified against the database.
+  - `DELETE /api/cycle-history/{id}` and `DELETE /api/cycle-history/{id}/end`, active cycle only. Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` with a mocked repository, and against the test database by `CycleLifecycleIntegrationTest` (2026-12-27).
 - [x] Add `GET /api/calendar-days` with confirmed, projected, and late days.
   - `CalendarDayService` builds each day from cycle history and `PredictionService`, using `PredictionEngine.calculatePhase`. Each entry has `date`, `phase`, `phaseProjected`, `periodDay`, `periodProjected`, and `lateDay`. Covered by `CalendarDayServiceTest` (real `PredictionService`, mocked data) and `CalendarDayControllerTest`. On 2026-12-25, a read-only check against the development database (one active cycle from 2026-08-01, predicted lengths 29 and 7, so `GHOST` on day 146 (0-based), 117 days late) returned prediction and calendar-day values matching a hand calculation; the cycle record was unchanged.
 
@@ -143,12 +143,14 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [ ] Test frontend behavior against backend responses.
 
 ### Cycle feature hardening
-- [ ] Test lifecycle transitions.
-  - Cycle-start transitions (completing the `ACTIVE` cycle and creating the next one) are covered by service-level unit tests with a mocked repository. Not yet verified against the database.
-- [ ] Test early and late actual starts.
+- [x] Test lifecycle transitions.
+  - Covered by service-level unit tests with a mocked repository, and on 2026-12-27 by `CycleLifecycleIntegrationTest`: start, end, next start, undo, and clear end through the HTTP endpoints against the `cyclescope_test` database, with calendar events unchanged (`TESTING.md` Sections 2 and 3).
+- [x] Test early and late actual starts.
+  - `CycleLifecycleIntegrationTest`: an early start replaces the projection, a late cycle stays `ACTIVE`, and starts inside the current period or under 15 days are rejected.
 - [x] Test period-end handling.
   - Service and controller tests with mocked dependencies (`TESTING.md` Section 3).
-- [ ] Test historical statistics and anomaly behavior.
+- [x] Test historical statistics and anomaly behavior.
+  - Unit tests in `HistoricalStatisticsServiceTest` and `CycleHistoryServiceTest`; against the database, `CycleLifecycleIntegrationTest` checks the anomaly boundary (42 and 43 days), that undo clears the flag, and that an anomalous cycle is left out of the next prediction.
 - [ ] Verify database persistence across restarts.
 - [ ] Remove obsolete code only after confirming it is unused.
 - [ ] Review the complete cycle feature for regressions.

@@ -21,6 +21,7 @@ Before substantial implementation:
 - [x] Identify the backend test framework and run command.
   - JUnit 5 and Mockito, provided by the existing Spring Boot test starters. Run with `./mvnw test` from `backend/`; a single class can be run with `-Dtest=<ClassName>`.
   - Database-dependent tests need a running local PostgreSQL server, `DB_PASSWORD`, and an existing `cyclescope_test` database (`CREATE DATABASE cyclescope_test;`). Flyway applies the migrations to it automatically. Tests never connect to the `cyclescope` development database.
+  - `CycleLifecycleIntegrationTest` (added 2026-12-27) starts the whole backend and sends real HTTP requests through MockMvc to the services and the `cyclescope_test` database, with a fixed clock. Each test runs in a transaction that is rolled back, and the persistence context is cleared before each check so values are read back from the database. The test database was empty after the run.
 - [x] Identify the frontend test framework and run command.
   - Vitest with React Testing Library and jsdom, installed on 2026-12-25 as development dependencies. Run with `npm test` from the repository root. Test files sit next to the code they test as `*.test.js` or `*.test.jsx`; `src/test/setup.js` adds the `jest-dom` matchers. Run `npm test` from PowerShell or cmd: from Git Bash, Vitest loads itself twice and every test file fails with "failed to find the current suite". `npm run build` and `npm run lint` are the other frontend checks.
   - `npm audit` reports vulnerabilities in existing dependencies (Vite, React Router, and ESLint's tooling): 21 before the test packages were added and 20 after. None come from the test packages. Updating dependencies is outside Milestone 3.
@@ -48,7 +49,7 @@ Use the commands and dependencies actually present in the repository.
 - [x] A new start inside the active cycle's current period, or less than 15 days after its start, is rejected (400).
   - Covered by `CycleHistoryServiceTest` (predicted period, logged period, minimum cycle length) and `PredictionEngineTest`. The calendar panel and Ghost prompt use `earliestNextStartDate` (`DayPanel.test.jsx`, `GhostPrompt.test.jsx`).
 
-Covered by `CycleHistoryServiceTest` using a mocked repository and a fixed clock, and by `CycleHistoryControllerTest` for the HTTP responses. Not yet verified: the `@Transactional` rollback (requires a database).
+Covered by `CycleHistoryServiceTest` using a mocked repository and a fixed clock, and by `CycleHistoryControllerTest` for the HTTP responses. The full sequence (start, end, next start, undo, clear end) and the start rules are also verified against the test database by `CycleLifecycleIntegrationTest`. Not yet verified: that a failure while creating the new cycle rolls back the completion of the previous one.
 
 ### Ending a period
 
@@ -63,11 +64,14 @@ Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest`.
 
 ### Early and late starts
 
-- [ ] An early actual start overrides the existing projection.
-- [ ] A late cycle remains `ACTIVE` after the expected date.
+- [x] An early actual start overrides the existing projection.
+  - A start 20 days into a predicted 28-day cycle makes today day 1, `NORMAL`, with the next expected date 28 days later (`CycleLifecycleIntegrationTest`).
+- [x] A late cycle remains `ACTIVE` after the expected date.
+  - On day 41 of a predicted 28-day cycle the state is `EXTENDED` and the cycle is still the only, active one (`CycleLifecycleIntegrationTest`).
 - [x] Actual cycle day continues increasing without wrapping.
   - Covered by `PredictionServiceTest` with a fixed clock. The frontend calendar still wraps (see `ARCHITECTURE.md` Section 1).
-- [ ] Recording a new actual start completes the previous cycle and creates the new one.
+- [x] Recording a new actual start completes the previous cycle and creates the new one.
+  - Covered by `CycleHistoryServiceTest` with mocks and by `CycleLifecycleIntegrationTest` against the test database, including the shortest accepted cycle (15 days).
 
 ## 4. Historical Statistics
 
@@ -118,7 +122,7 @@ Rules are in `PROJECT_SPEC.md` Section 4. With S the reference start, P the pred
 - [x] Completing a cycle with an actual length of P + 15 flags it as anomalous.
 - [x] Completing a cycle with an actual length of P + 14 does not flag it.
 - [x] P is the predicted cycle length calculated before the cycle is completed.
-  - Covered by `CycleHistoryServiceTest` with a mocked repository and statistics service. Recording the first cycle does not request a predicted length.
+  - Covered by `CycleHistoryServiceTest` with a mocked repository and statistics service. Recording the first cycle does not request a predicted length. Also verified against the test database by `CycleLifecycleIntegrationTest`: 43 days is anomalous and 42 is not (P = 28), undo clears the flag, and an anomalous 60-day cycle after three 30-day cycles is left out of the next prediction.
 
 ### Projections
 
@@ -166,7 +170,7 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
 - [x] Undoing the only cycle leaves no history, and predictions fall back to `CycleData.lastPeriod`.
   - The fallback itself is covered by the existing `PredictionServiceTest` case with no active cycle.
 - [x] Undoing or clearing the period end of a cycle that is not active returns 409.
-  - Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` with a mocked repository, including 404 for a missing cycle. The active cycle is deleted and flushed before the previous cycle is reopened, so there is never more than one `ACTIVE` cycle; this order is checked with mocks, not against the database.
+  - Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest` with a mocked repository, including 404 for a missing cycle. The active cycle is deleted and flushed before the previous cycle is reopened, so there is never more than one `ACTIVE` cycle; this order is checked with mocks and, since 2026-12-27, against the test database by `CycleLifecycleIntegrationTest`, which also checks that calendar events are untouched by logging, undo, and clearing an end.
 
 ## 5a. Calendar Days (Milestone 3)
 
