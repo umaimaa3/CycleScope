@@ -140,7 +140,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - Links to `/calendar?date=<today>`.
 - [x] Fix the pre-existing lint errors in files that are changed.
   - The three in `PhaseTimeline.jsx`, `CalendarPage.jsx`, and `DashboardPage.jsx` went with those rewrites; the three in `NutritionPlate.jsx` were fixed on 2026-12-27, with the phase-change reset moved out of an effect (`NutritionPlate.test.jsx`). `npm run lint` reports no errors.
-- [ ] Test frontend behavior against backend responses.
+- [x] Test frontend behavior against backend responses.
+  - Page and component tests use mocked responses whose fields were checked against the backend's DTOs on 2026-12-27 (`TESTING.md` Section 7); the browser check on 2026-12-26 ran the frontend against the real backend.
 
 ### Cycle feature hardening
 - [x] Test lifecycle transitions.
@@ -155,7 +156,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - During the browser check on 2026-12-26, the period start logged on 2026-12-24 in the development database was still there after the backend was restarted with the period start rules, and the Dashboard and calendar showed it.
 - [x] Remove obsolete code only after confirming it is unused.
   - On 2026-12-27, removed `src/components/forms/CycleForm.jsx` (a placeholder) and `src/components/nutrition/NutritionList.jsx` (replaced by `NutritionPlate`); neither was imported anywhere. Kept: `CycleHistory.predictionErrorDays` and `confidence`, which are database columns and planned for showing prediction accuracy (Optional Improvements), and the unused `findByEventDate` and `findByLogDate` repository queries, which are harmless.
-- [ ] Review the complete cycle feature for regressions.
+- [x] Review the complete cycle feature for regressions.
+  - Reviewed on 2026-12-27: frontend and backend field names and request bodies match, the frontend calculates no cycle values, docs no longer describe fixed gaps, and a calendar test for no cycle history was added. All automated tests pass (`TESTING.md` Section 12).
 
 ## Milestone 4 — Demo Workspace Isolation
 

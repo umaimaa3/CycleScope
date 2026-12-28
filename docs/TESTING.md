@@ -69,7 +69,7 @@ Covered by `CycleHistoryServiceTest` and `CycleHistoryControllerTest`.
 - [x] A late cycle remains `ACTIVE` after the expected date.
   - On day 41 of a predicted 28-day cycle the state is `EXTENDED` and the cycle is still the only, active one (`CycleLifecycleIntegrationTest`).
 - [x] Actual cycle day continues increasing without wrapping.
-  - Covered by `PredictionServiceTest` with a fixed clock. The frontend calendar still wraps (see `ARCHITECTURE.md` Section 1).
+  - Covered by `PredictionServiceTest` with a fixed clock. The calendar now shows backend values, so it no longer wraps either.
 - [x] Recording a new actual start completes the previous cycle and creates the new one.
   - Covered by `CycleHistoryServiceTest` with mocks and by `CycleLifecycleIntegrationTest` against the test database, including the shortest accepted cycle (15 days).
 
@@ -211,16 +211,20 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
 
 ## 7. API and Frontend
 
-- [ ] Successful requests return the expected response structure.
+- [x] Successful requests return the expected response structure.
+  - `CycleLifecycleIntegrationTest` checks the prediction JSON from the real endpoint. On 2026-12-27, every field the frontend reads was compared with the backend's DTOs and entities (prediction, projections, calendar days, cycle history, symptom logs, calendar events, cycle setup), and every field in the frontend tests' mock responses is one the backend sends. Request bodies match the backend's request types.
 - [x] Invalid requests are handled consistently.
-  - Backend: all endpoints return `ProblemDetail` errors with 400, 404, or 409. Covered by the service tests and by `CycleHistoryControllerTest` and `CycleControllerTest`. Frontend display of these errors is not yet implemented.
-- [ ] Empty or missing data is handled gracefully.
-- [ ] Loading and error states are usable.
+  - Backend: all endpoints return `ProblemDetail` errors with 400, 404, or 409. Covered by the service tests and by `CycleHistoryControllerTest` and `CycleControllerTest`. Every page shows the backend's message (`apiClient.test.js` and the page tests).
+- [x] Empty or missing data is handled gracefully.
+  - With no cycle history: the Ghost prompt offers only a start (`GhostPrompt.test.jsx`) and the calendar offers logging a first start (`CalendarPage.test.jsx`); the backend falls back to the cycle setup (`PredictionServiceTest`), and undoing the only cycle leaves no history (`CycleLifecycleIntegrationTest`).
+- [x] Loading and error states are usable.
+  - Every page shows a loading message and load errors; actions show their errors where they happen (page, `DayPanel`, and `GhostPrompt` tests).
 - [x] The frontend displays confirmed data and projections distinctly.
   - Calendar: lighter colours and italic phase names for estimates, solid and dashed outlines for logged and estimated period days (`CalendarPage.test.jsx`). Dashboard and Nutrition: estimates are labelled.
 - [x] Cycle calculations are not duplicated in frontend components.
   - `src/utils/phaseUtils.js` was removed; the calendar, Dashboard, and `PhaseTimeline` use backend values only.
-- [ ] Existing API consumers continue to work after changes.
+- [x] Existing API consumers continue to work after changes.
+  - The frontend is the only consumer; all its services use `apiClient.js` and match the current endpoints (2026-12-27 comparison above).
 - [x] The Dashboard shows the projected phase as an estimate in `GHOST`, with the actual cycle day and days late.
   - `DashboardPage.test.jsx` covers `NORMAL`, `EXTENDED`, `GHOST`, a "still late" answer, and a load error, with mocked services.
 - [x] The Ghost prompt asks for a missing period end before the new period start.

@@ -105,6 +105,20 @@ describe("CalendarPage", () => {
     expect(await screen.findAllByText(/Dentist/)).toHaveLength(2);
   });
 
+  it("offers logging a first period start when no cycle has been logged", async () => {
+    // With no history, the prediction starts from the setup date
+    getAllCycles.mockResolvedValue([]);
+    getCurrentCycle.mockResolvedValue(null);
+    getPrediction.mockResolvedValue(prediction({
+      cycleStartDate: "2026-11-20", earliestNextStartDate: null,
+    }));
+
+    renderCalendar("/calendar?date=2026-12-26");
+
+    expect(await screen.findByRole("button", { name: "Log period start" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
+  });
+
   it("selects the date given in the address", async () => {
     renderCalendar("/calendar?date=2026-12-02");
 
