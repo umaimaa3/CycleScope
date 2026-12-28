@@ -276,7 +276,8 @@ Deferred; see `ROADMAP.md`.
 
 ## 11. Persistence and Regression
 
-- [ ] Important records persist after application restart.
+- [x] Important records persist after application restart.
+  - Observed in the browser check on 2026-12-26: cycle history logged in the development database was unchanged after a backend restart.
 - [ ] Schema changes work with the configured database.
 - [ ] Existing records remain valid after migrations.
 - [ ] No future projections are stored as confirmed history.

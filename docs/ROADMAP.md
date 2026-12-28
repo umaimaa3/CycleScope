@@ -151,8 +151,10 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - Service and controller tests with mocked dependencies (`TESTING.md` Section 3).
 - [x] Test historical statistics and anomaly behavior.
   - Unit tests in `HistoricalStatisticsServiceTest` and `CycleHistoryServiceTest`; against the database, `CycleLifecycleIntegrationTest` checks the anomaly boundary (42 and 43 days), that undo clears the flag, and that an anomalous cycle is left out of the next prediction.
-- [ ] Verify database persistence across restarts.
-- [ ] Remove obsolete code only after confirming it is unused.
+- [x] Verify database persistence across restarts.
+  - During the browser check on 2026-12-26, the period start logged on 2026-12-24 in the development database was still there after the backend was restarted with the period start rules, and the Dashboard and calendar showed it.
+- [x] Remove obsolete code only after confirming it is unused.
+  - On 2026-12-27, removed `src/components/forms/CycleForm.jsx` (a placeholder) and `src/components/nutrition/NutritionList.jsx` (replaced by `NutritionPlate`); neither was imported anywhere. Kept: `CycleHistory.predictionErrorDays` and `confidence`, which are database columns and planned for showing prediction accuracy (Optional Improvements), and the unused `findByEventDate` and `findByLogDate` repository queries, which are harmless.
 - [ ] Review the complete cycle feature for regressions.
 
 ## Milestone 4 — Demo Workspace Isolation
