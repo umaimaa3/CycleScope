@@ -138,7 +138,8 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
   - `DayPanel`: undo appears on the active cycle's start date (with confirmation), and clear on its end date. Covered by `DayPanel.test.jsx`. Checked in a browser on 2026-12-26: logging a start inside the current period was possible, which led to the period start rules (`PROJECT_SPEC.md` Section 4); after the fix, logging, undo back to `GHOST`, "still late", clearing an end, and tasks all behaved as expected. The test data was kept in the development database at the user's request (pre-test backup: `cyclescope-2026-12-26-pre-ui-test.dump`).
 - [x] Dashboard: add a "Log period" button that opens the calendar with today selected.
   - Links to `/calendar?date=<today>`.
-- [ ] Fix the pre-existing lint errors in files that are changed.
+- [x] Fix the pre-existing lint errors in files that are changed.
+  - The three in `PhaseTimeline.jsx`, `CalendarPage.jsx`, and `DashboardPage.jsx` went with those rewrites; the three in `NutritionPlate.jsx` were fixed on 2026-12-27, with the phase-change reset moved out of an effect (`NutritionPlate.test.jsx`). `npm run lint` reports no errors.
 - [ ] Test frontend behavior against backend responses.
 
 ### Cycle feature hardening

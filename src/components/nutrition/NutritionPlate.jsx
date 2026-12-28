@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 function NutritionPlate({phase}) {
     const recommendations = {
@@ -57,7 +57,7 @@ function NutritionPlate({phase}) {
     const [activeSection, setActiveSection] = useState(null);
     const [hoveredSection, setHoveredSection] = useState(null);
 
-    const [deckState, setDeckState] = useState({
+    const [, setDeckState] = useState({
         fruitsVeg: { deck: [], index: 0 },
         protein: { deck: [], index: 0 },
         grains: { deck: [], index: 0 },
@@ -71,7 +71,11 @@ function NutritionPlate({phase}) {
         drinks: []
     });
 
-    useEffect(() => {
+    // Start over when the phase changes, while rendering rather than in an effect
+    // (https://react.dev/learn/you-might-not-need-an-effect).
+    const [shownPhase, setShownPhase] = useState(phase);
+    if (phase !== shownPhase) {
+        setShownPhase(phase);
         setDeckState({
             fruitsVeg: { deck: [], index: 0 },
             protein: { deck: [], index: 0 },
@@ -79,7 +83,7 @@ function NutritionPlate({phase}) {
             drinks: { deck: [], index: 0 }
         });
 
-         setShownItems({
+        setShownItems({
             fruitsVeg: [],
             protein: [],
             grains: [],
@@ -87,7 +91,7 @@ function NutritionPlate({phase}) {
         });
 
         setActiveSection(null);
-    }, [phase]);
+    }
 
 
     function drawFromDeck(arr, deckInfo, count) {
@@ -187,8 +191,6 @@ function NutritionPlate({phase}) {
     }
 
     function handleRefresh(section) {
-
-        let newShown = { ...shownItems };
 
         setDeckState(prev => {
             const updated = { ...prev };

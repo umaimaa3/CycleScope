@@ -29,7 +29,7 @@ Before substantial implementation:
 - [x] Run relevant builds.
   - The command-line Java environment is configured: Temurin JDK 21 is installed, `JAVA_HOME` points to it, and it precedes Java 8 on `PATH`. The backend compiles as part of the test run. On 2026-11-13, `npm run build` passed.
 - [x] Record pre-existing failures separately from new failures.
-  - Baseline at commit `c91c368`: no backend test failures. `npm run lint` reports 6 pre-existing errors: five `no-unused-vars` (`ovulation` in `PhaseTimeline.jsx`; `deckState` and `newShown` in `NutritionPlate.jsx`; `dateKey` in `CalendarPage.jsx`; `handleAddSymptom` in `DashboardPage.jsx`) and one `react-hooks/set-state-in-effect` in `NutritionPlate.jsx`. None block the build. Treat any other lint error as new.
+  - Baseline at commit `c91c368`: no backend test failures. `npm run lint` reports 6 pre-existing errors: five `no-unused-vars` (`ovulation` in `PhaseTimeline.jsx`; `deckState` and `newShown` in `NutritionPlate.jsx`; `dateKey` in `CalendarPage.jsx`; `handleAddSymptom` in `DashboardPage.jsx`) and one `react-hooks/set-state-in-effect` in `NutritionPlate.jsx`. None block the build. All 6 were fixed during Milestone 3 (the last three on 2026-12-27); `npm run lint` now reports no errors, so treat any lint error as new.
 - [ ] Identify which behaviors currently lack automated coverage.
 
 Use the commands and dependencies actually present in the repository.
