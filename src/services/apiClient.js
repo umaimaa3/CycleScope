@@ -2,10 +2,16 @@
 //
 // Every request goes through apiRequest, which checks the response and throws
 // an ApiError carrying the backend's ProblemDetail "detail" message when a
-// request fails. Milestone 8 extends it to send the demo session header.
+// request fails. It also creates the tab's demo session when there is none yet,
+// and sends its token with every request.
 
 // Hardcoded for local development; configurable in Milestone 9
 export const API_BASE_URL = "http://localhost:8080";
+
+// Each browser tab has its own demo session. The token is not a login: it
+// only keeps visitors' fictional data apart
+export const SESSION_STORAGE_KEY = "cyclescope.demoSession";
+const SESSION_HEADER = "X-Demo-Session";
 
 const NETWORK_ERROR_MESSAGE = "Could not reach the server. Please try again.";
 
@@ -28,16 +34,9 @@ async function readErrorDetail(response) {
   }
 }
 
-// Sends a request to the backend and returns the parsed JSON body,
-// or null when the response has no body
-export async function apiRequest(path, { method = "GET", body } = {}) {
-  const options = { method };
-
-  if (body !== undefined) {
-    options.headers = { "Content-Type": "application/json" };
-    options.body = JSON.stringify(body);
-  }
-
+// Sends one request and returns the parsed JSON body, or null when the
+// response has no body
+async function send(path, options) {
   let response;
 
   try {
@@ -57,4 +56,43 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
   const text = await response.text();
 
   return text ? JSON.parse(text) : null;
+}
+
+// The session creation in progress, if any. Pages send several requests at
+// once, and they must all wait for the same session
+let pendingSession = null;
+
+async function createSession() {
+  const { token } = await send("/api/demo-sessions", { method: "POST" });
+  sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+  return token;
+}
+
+// Returns this tab's session token, creating a session on first use
+// A failed creation is not remembered, so the next request tries again
+async function getSessionToken() {
+  const storedToken = sessionStorage.getItem(SESSION_STORAGE_KEY);
+
+  if (storedToken) {
+    return storedToken;
+  }
+
+  pendingSession ??= createSession().finally(() => {
+    pendingSession = null;
+  });
+
+  return pendingSession;
+}
+
+// Sends a request to the backend in this tab's demo session and returns the
+// parsed JSON body, or null when the response has no body
+export async function apiRequest(path, { method = "GET", body } = {}) {
+  const options = { method, headers: { [SESSION_HEADER]: await getSessionToken() } };
+
+  if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+
+  return send(path, options);
 }
