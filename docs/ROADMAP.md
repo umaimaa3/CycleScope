@@ -161,17 +161,28 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 
 ## Milestone 4 — Demo Workspace Isolation
 
-- [ ] Add a demo session record and a workspace identifier to every visitor-modifiable entity.
-- [ ] Resolve and validate the demo session from the request header before controllers run.
-- [ ] Scope every repository query to the current workspace, including lookups and deletions by ID.
-- [ ] Enforce at most one `ACTIVE` cycle per workspace.
-- [ ] Test that sessions cannot read or modify each other's records.
+Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-28). Basic session creation and the frontend header were moved here from Milestones 5 and 8, so the app keeps working in the browser once the backend requires a session.
+
+- [x] Add a demo session record and a workspace identifier to every visitor-modifiable entity.
+  - `V4__add_demo_sessions_and_workspaces.sql`, applied to the test and development databases on 2026-12-28. The development database was backed up first (`cyclescope-2026-12-28-pre-v4.dump`); its existing rows were unchanged and are in workspace 1.
+- [x] Add a basic endpoint that creates an empty demo session.
+  - `POST /api/demo-sessions` returns the session's `token`.
+- [x] Resolve and validate the demo session from the request header before controllers run.
+  - `WorkspaceInterceptor` reads `X-Demo-Session` and sets `CurrentWorkspace` for the request.
+- [x] Scope every repository query to the current workspace, including lookups and deletions by ID.
+- [x] Enforce at most one `ACTIVE` cycle and one cycle setup record per workspace.
+- [x] Prevent create requests from overwriting an existing record by `id`.
+  - `SymptomLogRequest` and `CalendarEventRequest` have no `id`.
+- [x] Create a demo session on first load, store its identifier in `sessionStorage`, and send it with every API request.
+  - `src/services/apiClient.js`. Simultaneous first requests share one session. Recovering from an expired session is part of Milestone 8.
+- [x] Test that sessions cannot read or modify each other's records.
+  - `WorkspaceIsolationIntegrationTest`, through the HTTP endpoints against the `cyclescope_test` database.
 
 ## Milestone 5 — Demo Scenarios and Session Lifecycle
 
 - [ ] Define the fictional scenario template data model using day offsets.
 - [ ] Seed the default regular-cycle scenario, including enough completed cycles for weighted statistics.
-- [ ] Create, reset, and expire demo sessions.
+- [ ] Fill new demo sessions from the default scenario, and reset and expire sessions.
 - [ ] Delete inactive sessions with a scheduled job.
 - [ ] Seed Extended and Ghost scenarios for automated tests and documentation screenshots.
   - Decided: these are not exposed in the main demo UI for now.
@@ -218,8 +229,6 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 
 ## Milestone 8 — Demo Frontend Experience
 
-- [ ] Create a demo session on first load and store its identifier in `sessionStorage`.
-- [ ] Send the session identifier with every API request through a shared API client.
 - [ ] Add a reset control.
 - [ ] Show that all data is fictional and that the demo is not medical advice.
 - [ ] Handle expired sessions, backend start-up delays, and errors.

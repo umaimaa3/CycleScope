@@ -17,11 +17,9 @@ React pages call the backend through `fetch` wrappers in `src/services/`. Contro
 
 Verified by inspecting the code on 2026-11-10. These describe the current state, not the target design. Remove an item once it is resolved.
 
-- All tables are global. `CycleData` is read as the first row, and the active cycle is read with a single-result `findByStatus(ACTIVE)` query. There is no per-session data scope.
 - There is no task, energy, or planner code.
 - The frontend API URLs are hardcoded to `http://localhost:8080`. Allowed CORS origins are configurable (Section 11).
 - The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
-- Creating a symptom log or calendar event saves the request body directly, so a request that includes an existing record's `id` overwrites that record. This must be closed when records are scoped to workspaces (Milestone 4).
 
 ## 2. Intended Backend Structure
 
@@ -89,13 +87,13 @@ A prediction DTO may expose both actual information and hypothetical projections
 
 Prediction state is derived on each request and is never stored. Anomaly flags are written only when a cycle is completed (see `PROJECT_SPEC.md` Section 4), so prediction requests remain read-only.
 
-**Status: implemented (Milestone 2).** Not yet used by the frontend (Milestone 3). The state rules, projections, and new `CyclePredictionDTO` fields are specified in `PROJECT_SPEC.md` Section 4. The division of work:
+**Status: implemented (Milestone 2) and used by the frontend (Milestone 3).** The state rules, projections, and new `CyclePredictionDTO` fields are specified in `PROJECT_SPEC.md` Section 4. The division of work:
 
 - `PredictionEngine` calculates the prediction state, the Ghost threshold comparison, projected cycles, and the projected cycle day and phase from supplied inputs, including today's date. The same threshold function is used for the `GHOST` state and for anomaly marking.
 - `PredictionService` gathers the inputs and builds the DTO. It performs no writes.
 - `CycleHistoryService.recordPeriodStart` gets the predicted cycle length from `HistoricalStatisticsService` before completing the active cycle and sets the anomaly flag through the engine's threshold function.
 
-**Milestone 3 additions (backend implemented; frontend not yet).** Rules are in `PROJECT_SPEC.md` Section 4.
+**Milestone 3 additions (implemented).** Rules are in `PROJECT_SPEC.md` Section 4.
 
 - Calendar days come from a new `GET /api/calendar-days` endpoint. Its service reads cycle history and the prediction and uses `PredictionEngine` for phases, so the frontend calculates nothing.
 - The "still late" answer (`late_confirmed_on`) and `start_date_uncertain` are new nullable or defaulted `cycle_history` columns, added by a new migration. They are visitor input, not derived prediction state. `PredictionService` reads `late_confirmed_on` to decide `ghostPromptDue` and `projectionsHidden`, and still makes no writes.
@@ -104,7 +102,7 @@ Prediction state is derived on each request and is never stored. Anomaly flags a
 
 ## 4. Demo Sessions and Data Isolation
 
-**Status: agreed direction, not implemented.** Exact class, table, and column names are decided during implementation.
+**Status: partly implemented.** The backend creates sessions, requires the `X-Demo-Session` header, and scopes all visitor data (Milestone 4), and the frontend creates a session per tab and sends the header. Scenario templates, reset, and expiry are Milestone 5.
 
 ### Workspace scoping
 
@@ -112,6 +110,17 @@ Prediction state is derived on each request and is never stored. Anomaly flags a
 - Visitor data is stored in the existing PostgreSQL tables with a workspace identifier column, rather than in per-session schemas, in-memory stores, or the browser.
 - Every repository query that reads or writes visitor data must be scoped to the current workspace, including lookups and deletions by ID, so one session can never read or change another session's records.
 - Database constraints enforce per-workspace rules where practical, such as at most one `ACTIVE` cycle per workspace.
+
+### Milestone 4 decisions
+
+Decided on 2026-12-28:
+
+- One `demo_session` table represents both the session and its workspace. Its internal `id` is what `workspace_id` columns reference; its separate random `token` is the identifier the browser sends. The internal ID is never returned by the API.
+- Scoping uses explicit repository queries that take the workspace ID, not a hidden Hibernate filter, so it can be reviewed and tested.
+- A missing or malformed session identifier returns 400. An unknown or expired one returns 410, so the frontend can tell it apart from a missing record (404).
+- Basic session creation and the frontend header are part of Milestone 4, so the app keeps working in the browser. New sessions start empty until Milestone 5 adds scenario templates.
+- Rows that existed before workspaces are assigned to one workspace of their own (the "legacy" workspace) by the migration. Databases with no such rows do not get one.
+- Requests to create symptoms and calendar events use request objects without an `id`, so they cannot overwrite an existing record.
 
 ### Demo session lifecycle
 
@@ -177,7 +186,7 @@ The frontend should not independently recalculate cycle day, phase, Ghost thresh
 
 Decided for Milestone 3:
 
-- API calls go through a small shared fetch helper that checks each response and shows the backend's `ProblemDetail` `detail` message on the page. Milestone 8 extends it to send the demo session header.
+- API calls go through a small shared fetch helper that checks each response and shows the backend's `ProblemDetail` `detail` message on the page. It also creates the tab's demo session and sends its header (Milestone 4).
 - Frontend tests use Vitest and React Testing Library (development dependencies only), run with `npm test`.
 
 Inspect existing components and API calls before changing the frontend.
@@ -217,7 +226,7 @@ Before changing an API:
 
 ### Error responses
 
-- Services throw `InvalidRequestException` (400), `NotFoundException` (404), or `ConflictException` (409) from `backend.exception`. `ApiExceptionHandler` converts them, and Spring's own request errors such as malformed JSON or unparseable dates, into `ProblemDetail` responses (`application/problem+json`) with a human-readable `detail` message.
+- Services throw `InvalidRequestException` (400), `NotFoundException` (404), `ConflictException` (409), or `SessionExpiredException` (410) from `backend.exception`. `ApiExceptionHandler` converts them, and Spring's own request errors such as malformed JSON or unparseable dates, into `ProblemDetail` responses (`application/problem+json`) with a human-readable `detail` message.
 - Validation and business rules live in services, not in annotations, because most rules compare fields with each other or with today's date.
 - Requests for a record that does not exist return 404, including `GET` requests.
 
