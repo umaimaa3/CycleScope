@@ -8,6 +8,7 @@ import backend.model.CycleStatus;
 import backend.prediction.engine.PredictionEngine;
 import backend.prediction.engine.PredictionState;
 import backend.repository.CycleHistoryRepository;
+import backend.workspace.CurrentWorkspace;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,36 +33,38 @@ public class CycleHistoryService {
     // Provides today's date for rejecting future period dates
     private final Clock clock;
 
-    // Constructor injection provides the repository, statistics, and clock dependencies
+    // Identifies the workspace all queries are limited to
+    private final CurrentWorkspace currentWorkspace;
+
+    // Constructor injection provides the repository, statistics, clock, and
+    // workspace dependencies
     public CycleHistoryService(
             CycleHistoryRepository cycleHistoryRepository,
             HistoricalStatisticsService historicalStatisticsService,
-            Clock clock) {
+            Clock clock,
+            CurrentWorkspace currentWorkspace) {
         this.cycleHistoryRepository = cycleHistoryRepository;
         this.historicalStatisticsService = historicalStatisticsService;
         this.clock = clock;
+        this.currentWorkspace = currentWorkspace;
     }
 
-    // Saves a cycle-history record to the database
-    public CycleHistory saveCycleHistory(CycleHistory cycleHistory) {
-        return cycleHistoryRepository.save(cycleHistory);
-    }
-
-    // Retrieves all cycle-history records
+    // Retrieves all cycle-history records in the current workspace
     public List<CycleHistory> getAllCycles() {
-        return cycleHistoryRepository.findAll();
+        return cycleHistoryRepository.findAllByWorkspaceId(currentWorkspace.getId());
     }
 
     // Retrieves a cycle by its database ID
-    // Optional handles the case where no matching cycle exists
+    // Empty when no cycle has this ID or it belongs to another workspace
     public Optional<CycleHistory> getCycleById(Long id) {
-        return cycleHistoryRepository.findById(id);
+        return cycleHistoryRepository.findByIdAndWorkspaceId(id, currentWorkspace.getId());
     }
 
     // Retrieves the cycle with the highest cycle number
     // Used to identify the latest cycle in the user's history
     public Optional<CycleHistory> getLatestCycle() {
-        return cycleHistoryRepository.findTopByOrderByCycleNumberDesc();
+        return cycleHistoryRepository.findTopByWorkspaceIdOrderByCycleNumberDesc(
+                currentWorkspace.getId());
     }
 
     // Generates the next sequential cycle number
@@ -136,7 +139,8 @@ public class CycleHistoryService {
 
     // Finds the cycle with the ACTIVE status 
     public Optional<CycleHistory> getCurrentCycle() {
-        return cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE);
+        return cycleHistoryRepository.findByWorkspaceIdAndStatus(
+                currentWorkspace.getId(), CycleStatus.ACTIVE);
     }
 
     // A period start must be provided, must not be in the future, and must
@@ -231,6 +235,10 @@ public class CycleHistoryService {
             previousCycle.setStatus(CycleStatus.COMPLETED);
 
             cycleHistoryRepository.save(previousCycle);
+
+            // Write the completion before inserting the new cycle, so the
+            // workspace never has two ACTIVE cycles
+            cycleHistoryRepository.flush();
         }   
 
         CycleHistory newCycle = new CycleHistory(
@@ -238,6 +246,7 @@ public class CycleHistoryService {
                 actualStartDate
         );
 
+        newCycle.setWorkspaceId(currentWorkspace.getId());
         newCycle.setStartDateUncertain(startDateUncertain);
 
         cycleHistoryRepository.save(newCycle);

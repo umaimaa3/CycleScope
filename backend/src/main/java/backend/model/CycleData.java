@@ -1,5 +1,7 @@
 package backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,6 +18,11 @@ public class CycleData {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
 
     private Long id;
+
+    // Workspace that owns this record. Set once and never sent to the browser
+    @JsonIgnore
+    @Column(nullable = false, updatable = false)
+    private Long workspaceId;
     
     // User's configured cycle length, used for initial setup and as a
     // fallback prediction parameter when insufficient historical data exists
@@ -35,6 +42,14 @@ public class CycleData {
         this.cycleLength = cycleLength;
         this.periodLength = periodLength;
         this.lastPeriod = lastPeriod;
+    }
+
+    public Long getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(Long workspaceId) {
+        this.workspaceId = workspaceId;
     }
 
     public int getCycleLength() {

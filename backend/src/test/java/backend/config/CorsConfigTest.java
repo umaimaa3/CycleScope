@@ -2,6 +2,8 @@ package backend.config;
 
 import backend.controller.CycleHistoryController;
 import backend.service.CycleHistoryService;
+import backend.service.DemoSessionService;
+import backend.workspace.CurrentWorkspace;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -9,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,6 +29,12 @@ class CorsConfigTest {
     @MockitoBean
     private CycleHistoryService cycleHistoryService;
 
+    @MockitoBean
+    private DemoSessionService demoSessionService;
+
+    @MockitoBean
+    private CurrentWorkspace currentWorkspace;
+
     @Test
     void configuredOriginIsAllowed() throws Exception {
 
@@ -35,6 +44,20 @@ class CorsConfigTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ALLOWED_ORIGIN));
+    }
+
+    @Test
+    void preflightForTheSessionHeaderIsAllowedWithoutASession() throws Exception {
+
+        mockMvc.perform(options("/api/cycle-history/start")
+                        .header(HttpHeaders.ORIGIN, ALLOWED_ORIGIN)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-demo-session"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(
+                        HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "x-demo-session"));
+
+        verifyNoInteractions(demoSessionService);
     }
 
     @Test

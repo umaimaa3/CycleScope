@@ -1,9 +1,11 @@
 package backend.service;
 
+import backend.dto.SymptomLogRequest;
 import backend.exception.InvalidRequestException;
 import backend.exception.NotFoundException;
 import backend.model.SymptomLog;
 import backend.repository.SymptomLogRepository;
+import backend.workspace.CurrentWorkspace;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -26,39 +28,46 @@ public class SymptomLogService {
     // Provides today's date for rejecting future symptom logs
     private final Clock clock;
 
-    // Constructor injection provides the repository and clock dependencies
-    public SymptomLogService(SymptomLogRepository symptomLogRepository, Clock clock) {
+    // Identifies the workspace all queries are limited to
+    private final CurrentWorkspace currentWorkspace;
+
+    // Constructor injection provides the repository, clock, and workspace dependencies
+    public SymptomLogService(
+            SymptomLogRepository symptomLogRepository,
+            Clock clock,
+            CurrentWorkspace currentWorkspace) {
         this.symptomLogRepository = symptomLogRepository;
         this.clock = clock;
+        this.currentWorkspace = currentWorkspace;
     }
 
-    // Retrieves all recorded symptoms
+    // Retrieves all symptoms recorded in the current workspace
     public List<SymptomLog> getAllSymptoms() {
-        return symptomLogRepository.findAll();
+        return symptomLogRepository.findAllByWorkspaceId(currentWorkspace.getId());
     }
 
     // Rejects symptom logs with a missing or future date, a missing or
     // overly long symptom name, or an intensity outside the 1–5 scale
-    private void validateSymptomLog(SymptomLog symptomLog) {
+    private void validateSymptomLog(SymptomLogRequest request) {
 
-        if (symptomLog.getLogDate() == null) {
+        if (request.logDate() == null) {
             throw new InvalidRequestException("logDate is required.");
         }
 
-        if (symptomLog.getLogDate().isAfter(LocalDate.now(clock))) {
+        if (request.logDate().isAfter(LocalDate.now(clock))) {
             throw new InvalidRequestException("logDate cannot be in the future.");
         }
 
-        if (symptomLog.getSymptom() == null || symptomLog.getSymptom().isBlank()) {
+        if (request.symptom() == null || request.symptom().isBlank()) {
             throw new InvalidRequestException("symptom is required.");
         }
 
-        if (symptomLog.getSymptom().length() > MAX_SYMPTOM_LENGTH) {
+        if (request.symptom().length() > MAX_SYMPTOM_LENGTH) {
             throw new InvalidRequestException(
                     "symptom must be at most " + MAX_SYMPTOM_LENGTH + " characters.");
         }
 
-        Integer intensity = symptomLog.getIntensity();
+        Integer intensity = request.intensity();
 
         if (intensity != null && (intensity < MIN_INTENSITY || intensity > MAX_INTENSITY)) {
             throw new InvalidRequestException("intensity must be between "
@@ -68,21 +77,25 @@ public class SymptomLogService {
 
     // Saves a new symptom record to the database
     // Throws InvalidRequestException without saving if any value is invalid
-    public SymptomLog addSymptom(SymptomLog symptomLog) {
+    public SymptomLog addSymptom(SymptomLogRequest request) {
 
-        validateSymptomLog(symptomLog);
+        validateSymptomLog(request);
+
+        SymptomLog symptomLog = new SymptomLog(
+                request.logDate(), request.symptom(), request.intensity());
+        symptomLog.setWorkspaceId(currentWorkspace.getId());
 
         return symptomLogRepository.save(symptomLog);
     }
 
     // Deletes a symptom record by its database ID
-    // Throws NotFoundException if no symptom record has this ID
+    // Throws NotFoundException if no symptom in the current workspace has this ID
     public void deleteSymptom(Long id) {
 
-        if (!symptomLogRepository.existsById(id)) {
-            throw new NotFoundException("Symptom log " + id + " was not found.");
-        }
+        SymptomLog symptomLog = symptomLogRepository
+                .findByIdAndWorkspaceId(id, currentWorkspace.getId())
+                .orElseThrow(() -> new NotFoundException("Symptom log " + id + " was not found."));
 
-        symptomLogRepository.deleteById(id);
+        symptomLogRepository.delete(symptomLog);
     }
 }

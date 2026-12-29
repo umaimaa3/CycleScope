@@ -1,5 +1,6 @@
 package backend.controller;
 
+import backend.dto.CalendarEventRequest;
 import backend.model.CalendarEvent;
 import backend.service.CalendarEventService;
 import org.springframework.web.bind.annotation.*;
@@ -28,10 +29,10 @@ public class CalendarEventController {
     }
 
     // POST /api/calendar-events
-    // Receives a CalendarEvent as JSON and asks the service to save it
+    // Receives an event's date and text as JSON and asks the service to save it
     @PostMapping
-    public CalendarEvent addEvent(@RequestBody CalendarEvent calendarEvent) {
-        return calendarEventService.addEvent(calendarEvent);
+    public CalendarEvent addEvent(@RequestBody CalendarEventRequest request) {
+        return calendarEventService.addEvent(request);
     }
 
     // PUT /api/calendar-events/{id}
@@ -39,9 +40,9 @@ public class CalendarEventController {
     @PutMapping("/{id}")
     public CalendarEvent updateEvent(
             @PathVariable Long id,
-            @RequestBody CalendarEvent calendarEvent
+            @RequestBody CalendarEventRequest request
     ) {
-        return calendarEventService.updateEvent(id, calendarEvent);
+        return calendarEventService.updateEvent(id, request);
     }
 
     // DELETE /api/calendar-events/{id}

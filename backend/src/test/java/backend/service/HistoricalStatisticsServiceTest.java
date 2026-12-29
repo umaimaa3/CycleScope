@@ -4,11 +4,12 @@ import backend.model.CycleData;
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.repository.CycleHistoryRepository;
+import backend.workspace.CurrentWorkspace;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -29,6 +30,7 @@ class HistoricalStatisticsServiceTest {
     // Fallback values deliberately differ from the 28/5 defaults
     private static final int FALLBACK_CYCLE_LENGTH = 30;
     private static final int FALLBACK_PERIOD_LENGTH = 6;
+    private static final Long WORKSPACE_ID = 3L;
 
     @Mock
     private CycleHistoryRepository cycleHistoryRepository;
@@ -36,8 +38,20 @@ class HistoricalStatisticsServiceTest {
     @Mock
     private CycleService cycleService;
 
-    @InjectMocks
     private HistoricalStatisticsService historicalStatisticsService;
+
+    @BeforeEach
+    void createService() {
+        historicalStatisticsService = new HistoricalStatisticsService(
+                cycleHistoryRepository, cycleService, workspace());
+    }
+
+    // The workspace every query in these tests must be limited to
+    private static CurrentWorkspace workspace() {
+        CurrentWorkspace workspace = new CurrentWorkspace();
+        workspace.setId(WORKSPACE_ID);
+        return workspace;
+    }
 
     // Builds a completed cycle with the given measurements
     private CycleHistory completedCycle(int cycleNumber, Integer cycleLength,
@@ -96,12 +110,12 @@ class HistoricalStatisticsServiceTest {
         CycleHistory active = new CycleHistory(cycleNumber, LocalDate.of(2026, 12, 1));
         active.setStartDateUncertain(true);
 
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(active));
     }
 
     private void givenCompletedCycles(List<CycleHistory> cycles) {
-        when(cycleHistoryRepository.findAllByStatus(CycleStatus.COMPLETED))
+        when(cycleHistoryRepository.findAllByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.COMPLETED))
                 .thenReturn(cycles);
     }
 
@@ -296,7 +310,7 @@ class HistoricalStatisticsServiceTest {
         // Lenient: the period-length calculation does not read the next cycle at all
         CycleHistory active = new CycleHistory(4, LocalDate.of(2026, 12, 1));
         active.setStartDateUncertain(true);
-        lenient().when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        lenient().when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(active));
 
         assertEquals(6, historicalStatisticsService.getPredictedPeriodLength());

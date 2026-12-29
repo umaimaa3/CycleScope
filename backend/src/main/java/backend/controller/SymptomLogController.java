@@ -1,5 +1,6 @@
 package backend.controller;
 
+import backend.dto.SymptomLogRequest;
 import backend.model.SymptomLog;
 import backend.service.SymptomLogService;
 import org.springframework.web.bind.annotation.*;
@@ -30,8 +31,8 @@ public class SymptomLogController {
     // POST /api/symptoms
     // Receives a symptom record and saves it
     @PostMapping
-    public SymptomLog addSymptom(@RequestBody SymptomLog symptomLog) {
-        return symptomLogService.addSymptom(symptomLog);
+    public SymptomLog addSymptom(@RequestBody SymptomLogRequest request) {
+        return symptomLogService.addSymptom(request);
     }
 
     // DELETE /api/symptoms/{id}

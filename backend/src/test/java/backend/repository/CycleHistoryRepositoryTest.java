@@ -2,18 +2,24 @@ package backend.repository;
 
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
+import backend.model.DemoSession;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.dao.DataIntegrityViolationException;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Repository tests against the cyclescope_test PostgreSQL database
@@ -26,7 +32,18 @@ class CycleHistoryRepositoryTest {
     private CycleHistoryRepository cycleHistoryRepository;
 
     @Autowired
+    private DemoSessionRepository demoSessionRepository;
+
+    @Autowired
     private EntityManager entityManager;
+
+    private Long workspaceId;
+
+    @BeforeEach
+    void createWorkspace() {
+        workspaceId = demoSessionRepository.save(
+                new DemoSession(UUID.randomUUID(), Instant.now())).getId();
+    }
 
     private CycleHistory cycle(int cycleNumber, CycleStatus status) {
 
@@ -36,6 +53,7 @@ class CycleHistoryRepositoryTest {
         );
 
         cycle.setStatus(status);
+        cycle.setWorkspaceId(workspaceId);
 
         return cycle;
     }
@@ -45,6 +63,15 @@ class CycleHistoryRepositoryTest {
     private void flushAndClear() {
         entityManager.flush();
         entityManager.clear();
+    }
+
+    @Test
+    void aWorkspaceCannotHaveTwoActiveCycles() {
+
+        cycleHistoryRepository.saveAndFlush(cycle(1, CycleStatus.ACTIVE));
+
+        assertThrows(DataIntegrityViolationException.class, () ->
+                cycleHistoryRepository.saveAndFlush(cycle(2, CycleStatus.ACTIVE)));
     }
 
     @Test
@@ -84,7 +111,7 @@ class CycleHistoryRepositoryTest {
     }
 
     @Test
-    void findAllByStatusReturnsOnlyCompletedCycles() {
+    void findAllByWorkspaceIdAndStatusReturnsOnlyCompletedCycles() {
 
         cycleHistoryRepository.save(cycle(1, CycleStatus.COMPLETED));
         cycleHistoryRepository.save(cycle(2, CycleStatus.COMPLETED));
@@ -92,7 +119,7 @@ class CycleHistoryRepositoryTest {
         flushAndClear();
 
         List<CycleHistory> completed =
-                cycleHistoryRepository.findAllByStatus(CycleStatus.COMPLETED);
+                cycleHistoryRepository.findAllByWorkspaceIdAndStatus(workspaceId, CycleStatus.COMPLETED);
 
         assertEquals(2, completed.size());
         assertTrue(completed.stream()
