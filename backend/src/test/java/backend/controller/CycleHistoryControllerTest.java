@@ -1,5 +1,6 @@
 package backend.controller;
 
+import backend.config.WorkspaceConfig;
 import backend.exception.ConflictException;
 import backend.exception.InvalidRequestException;
 import backend.exception.NotFoundException;
@@ -8,6 +9,8 @@ import backend.service.CycleHistoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,7 +33,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Tests the HTTP responses of the cycle-history endpoints, including how
 // service exceptions are converted into error responses, using a mocked
 // service so no database is required
-@WebMvcTest(CycleHistoryController.class)
+@WebMvcTest(
+        value = CycleHistoryController.class,
+        // The session requirement is covered by WorkspaceIsolationIntegrationTest
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE, classes = WorkspaceConfig.class))
 class CycleHistoryControllerTest {
 
     private static final LocalDate START = LocalDate.of(2026, 10, 1);

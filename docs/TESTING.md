@@ -191,9 +191,10 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
 
 ### Isolation
 
-- [ ] Records created in one session are not visible from another session.
-- [ ] Lookups, updates, and deletions by ID cannot reach another session's records.
-- [ ] Requests without a valid session identifier are rejected.
+- [x] Records created in one session are not visible from another session.
+- [x] Lookups, updates, and deletions by ID cannot reach another session's records.
+- [x] Requests without a valid session identifier are rejected.
+  - All three on 2026-12-28 by `WorkspaceIsolationIntegrationTest`.
 - [ ] Visitor changes never modify template data.
 - [ ] Resetting a session restores the scenario's starting state.
 - [ ] Inactive sessions are deleted after the configured timeout, and active sessions are not.
@@ -352,3 +353,14 @@ Do not mark a test as passed if it was not run.
 - Known failures: None.
 - Remaining limitations: That a failure while creating the new cycle rolls back the previous cycle's completion is not verified. "Today" is the server's date, not the visitor's. Creating a symptom or calendar event with an existing `id` overwrites that record (Milestone 4). The frontend API base URL is hardcoded (Milestone 9). `npm audit` reports 20 vulnerabilities in existing dependencies. Vitest must be run from PowerShell; from Git Bash it fails with "failed to find the current suite".
 - Commit identifier: Milestone 3 commits `0fd37fb` through the commit that adds this record.
+
+### Record: Milestone 4 — Demo Workspace Isolation
+
+- Milestone: Milestone 4 — Demo Workspace Isolation.
+- Expected behavior: The Milestone 4 decisions in `ARCHITECTURE.md` Section 4.
+- Tests added or updated: Backend: new `WorkspaceIsolationIntegrationTest`; `CycleHistoryRepositoryTest` checks that a workspace cannot have two active cycles, and `CorsConfigTest` checks the session header's preflight. Service, repository, and lifecycle tests use a workspace. Frontend: `apiClient.test.js` covers session creation, reuse, simultaneous first requests, and a failed creation.
+- Automated tests run: 2026-12-28, backend — 207 run, 0 failures, 0 errors, 0 skipped. `npm test` (from PowerShell) — 12 files, 68 tests, all passed.
+- Build result: Backend compiled as part of the test run. Frontend build passed. `npm run lint` reports no errors.
+- Manual checks performed: On 2026-12-28, V4 was applied to the development database after a backup (`cyclescope-2026-12-28-pre-v4.dump`); all existing rows were unchanged. In headless Chrome against the real backend, each of two tabs created one session, a tab kept its session and its new task after a reload, and the task was not visible in the other tab. The check left four small test sessions in the development database.
+- Known failures: None.
+- Remaining limitations: A tab whose session no longer exists shows the backend's message but does not start a new session (Milestone 8). Sessions do not expire yet, and new sessions are empty (Milestone 5). Two simultaneous first saves of the cycle setup, or two simultaneous period starts, can make one request fail with 500 because of the new unique constraints. "Today" is the server's date, not the visitor's.

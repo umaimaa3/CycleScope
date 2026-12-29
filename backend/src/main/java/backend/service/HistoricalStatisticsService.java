@@ -4,6 +4,7 @@ import backend.model.CycleData;
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.repository.CycleHistoryRepository;
+import backend.workspace.CurrentWorkspace;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
@@ -25,13 +26,16 @@ public class HistoricalStatisticsService {
 
     private final CycleHistoryRepository cycleHistoryRepository;
     private final CycleService cycleService;
+    private final CurrentWorkspace currentWorkspace;
 
     public HistoricalStatisticsService(
             CycleHistoryRepository cycleHistoryRepository,
-            CycleService cycleService) {
+            CycleService cycleService,
+            CurrentWorkspace currentWorkspace) {
 
         this.cycleHistoryRepository = cycleHistoryRepository;
         this.cycleService = cycleService;
+        this.currentWorkspace = currentWorkspace;
     }
 
     // Returns the predicted cycle length using historical data when enough
@@ -79,9 +83,13 @@ public class HistoricalStatisticsService {
     // Cycle numbers of completed and active cycles whose start date is uncertain
     private Set<Integer> findUncertainStartCycleNumbers() {
 
+        Long workspaceId = currentWorkspace.getId();
+
         Stream<CycleHistory> completedAndActive = Stream.concat(
-                cycleHistoryRepository.findAllByStatus(CycleStatus.COMPLETED).stream(),
-                cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE).stream()
+                cycleHistoryRepository.findAllByWorkspaceIdAndStatus(
+                        workspaceId, CycleStatus.COMPLETED).stream(),
+                cycleHistoryRepository.findByWorkspaceIdAndStatus(
+                        workspaceId, CycleStatus.ACTIVE).stream()
         );
 
         return completedAndActive
@@ -95,7 +103,8 @@ public class HistoricalStatisticsService {
     private List<CycleHistory> getEligibleCycles(boolean useCycleLength) {
 
         List<CycleHistory> completedCycles =
-                cycleHistoryRepository.findAllByStatus(CycleStatus.COMPLETED);
+                cycleHistoryRepository.findAllByWorkspaceIdAndStatus(
+                        currentWorkspace.getId(), CycleStatus.COMPLETED);
 
         return completedCycles.stream()
                 .filter(cycle -> !cycle.isAnomaly())

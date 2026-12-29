@@ -5,6 +5,7 @@ import backend.model.CycleData;
 import backend.repository.CycleRepository;
 import java.time.Clock;
 import java.time.LocalDate;
+import backend.workspace.CurrentWorkspace;
 import org.springframework.stereotype.Service;
 
 // Service layer responsible for managing the user's cycle configuration
@@ -23,18 +24,23 @@ public class CycleService {
     // Provides today's date for the default last period start
     private final Clock clock;
 
-    // Constructor injection provides the repository and clock dependencies
-    public CycleService(CycleRepository cycleRepository, Clock clock) {
+    // Identifies the workspace all queries are limited to
+    private final CurrentWorkspace currentWorkspace;
+
+    // Constructor injection provides the repository, clock, and workspace dependencies
+    public CycleService(
+            CycleRepository cycleRepository,
+            Clock clock,
+            CurrentWorkspace currentWorkspace) {
         this.cycleRepository = cycleRepository;
         this.clock = clock;
+        this.currentWorkspace = currentWorkspace;
     }
 
-    // Retrieves the user's stored cycle configuration
+    // Retrieves the current workspace's stored cycle configuration
     // If none exists, returns default values for initial use
     public CycleData getCycleData() {
-        return cycleRepository.findAll()
-                .stream()
-                .findFirst()
+        return cycleRepository.findByWorkspaceId(currentWorkspace.getId())
                 .orElse(new CycleData(28, 5, LocalDate.now(clock)));
     }
 
@@ -75,10 +81,13 @@ public class CycleService {
 
         // Retrieve the existing configuration if one exists
         // Otherwise, create a new CycleData object
-        CycleData existingCycleData = cycleRepository.findAll()
-            .stream()
-            .findFirst()
-            .orElse(new CycleData());
+        CycleData existingCycleData = cycleRepository
+                .findByWorkspaceId(currentWorkspace.getId())
+                .orElseGet(() -> {
+                    CycleData newCycleData = new CycleData();
+                    newCycleData.setWorkspaceId(currentWorkspace.getId());
+                    return newCycleData;
+                });
 
         // Update the stored configuration with the new values
         existingCycleData.setCycleLength(cycleData.getCycleLength());

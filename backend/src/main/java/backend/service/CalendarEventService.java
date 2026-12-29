@@ -1,9 +1,11 @@
 package backend.service;
 
+import backend.dto.CalendarEventRequest;
 import backend.exception.InvalidRequestException;
 import backend.exception.NotFoundException;
 import backend.model.CalendarEvent;
 import backend.repository.CalendarEventRepository;
+import backend.workspace.CurrentWorkspace;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,14 +20,27 @@ public class CalendarEventService {
     // Repository used to access CalendarEvent records in the database
     private final CalendarEventRepository calendarEventRepository;
 
-    // Constructor injection gives the service the repository it depends on
-    public CalendarEventService(CalendarEventRepository calendarEventRepository) {
+    // Identifies the workspace all queries are limited to
+    private final CurrentWorkspace currentWorkspace;
+
+    // Constructor injection provides the repository and workspace dependencies
+    public CalendarEventService(
+            CalendarEventRepository calendarEventRepository,
+            CurrentWorkspace currentWorkspace) {
         this.calendarEventRepository = calendarEventRepository;
+        this.currentWorkspace = currentWorkspace;
     }
 
-    // Retrieves all calendar events from the database
+    // Retrieves all calendar events in the current workspace
     public List<CalendarEvent> getAllEvents() {
-        return calendarEventRepository.findAll();
+        return calendarEventRepository.findAllByWorkspaceId(currentWorkspace.getId());
+    }
+
+    // Finds an event in the current workspace
+    // An event in another workspace is reported as not found
+    private CalendarEvent findEvent(Long id) {
+        return calendarEventRepository.findByIdAndWorkspaceId(id, currentWorkspace.getId())
+                .orElseThrow(() -> new NotFoundException("Calendar event " + id + " was not found."));
     }
 
     // Rejects event text that is missing, blank, or longer than the column allows
@@ -44,29 +59,31 @@ public class CalendarEventService {
     // Saves a new calendar event to the database
     // Events may be on any date, including the future, because they are used for planning
     // Throws InvalidRequestException without saving if any value is invalid
-    public CalendarEvent addEvent(CalendarEvent calendarEvent) {
+    public CalendarEvent addEvent(CalendarEventRequest request) {
 
-        if (calendarEvent.getEventDate() == null) {
+        if (request.eventDate() == null) {
             throw new InvalidRequestException("eventDate is required.");
         }
 
-        validateEventText(calendarEvent.getEventText());
+        validateEventText(request.eventText());
+
+        CalendarEvent calendarEvent = new CalendarEvent(request.eventDate(), request.eventText());
+        calendarEvent.setWorkspaceId(currentWorkspace.getId());
 
         return calendarEventRepository.save(calendarEvent);
     }
 
     // Updates an existing calendar event
     // Throws NotFoundException if no event has this ID
-    public CalendarEvent updateEvent(Long id, CalendarEvent updatedEvent) {
+    public CalendarEvent updateEvent(Long id, CalendarEventRequest request) {
 
         // Find the existing event or fail if no event exists with this ID
-        CalendarEvent existingEvent = calendarEventRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Calendar event " + id + " was not found."));
+        CalendarEvent existingEvent = findEvent(id);
 
-        validateEventText(updatedEvent.getEventText());
+        validateEventText(request.eventText());
 
         // Update only the fields that are allowed to change
-        existingEvent.setEventText(updatedEvent.getEventText());
+        existingEvent.setEventText(request.eventText());
 
         // Save the modified entity back to the database
         return calendarEventRepository.save(existingEvent);
@@ -75,12 +92,7 @@ public class CalendarEventService {
     // Deletes the calendar event with the specified ID
     // Throws NotFoundException if no event has this ID
     public void deleteEvent(Long id) {
-
-        if (!calendarEventRepository.existsById(id)) {
-            throw new NotFoundException("Calendar event " + id + " was not found.");
-        }
-
-        calendarEventRepository.deleteById(id);
+        calendarEventRepository.delete(findEvent(id));
     }
 
 }

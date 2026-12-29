@@ -3,6 +3,7 @@ package backend.service;
 import backend.exception.InvalidRequestException;
 import backend.model.CycleData;
 import backend.repository.CycleRepository;
+import backend.workspace.CurrentWorkspace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,7 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.when;
 class CycleServiceTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 20);
+    private static final Long WORKSPACE_ID = 3L;
 
     @Mock
     private CycleRepository cycleRepository;
@@ -43,12 +45,19 @@ class CycleServiceTest {
                 ZoneOffset.UTC
         );
 
-        cycleService = new CycleService(cycleRepository, fixedClock);
+        cycleService = new CycleService(cycleRepository, fixedClock, workspace());
+    }
+
+    // The workspace every query in these tests must be limited to
+    private static CurrentWorkspace workspace() {
+        CurrentWorkspace workspace = new CurrentWorkspace();
+        workspace.setId(WORKSPACE_ID);
+        return workspace;
     }
 
     // Stubs an empty configuration table and returns whatever is saved
     private void givenNoExistingConfiguration() {
-        when(cycleRepository.findAll()).thenReturn(List.of());
+        when(cycleRepository.findByWorkspaceId(WORKSPACE_ID)).thenReturn(Optional.empty());
         when(cycleRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -68,6 +77,7 @@ class CycleServiceTest {
         assertEquals(cycleLength, saved.getCycleLength());
         assertEquals(periodLength, saved.getPeriodLength());
         assertEquals(TODAY.minusDays(3), saved.getLastPeriod());
+        assertEquals(WORKSPACE_ID, saved.getWorkspaceId());
     }
 
     @ParameterizedTest
@@ -120,7 +130,7 @@ class CycleServiceTest {
 
         CycleData existing = new CycleData(28, 5, TODAY.minusDays(30));
 
-        when(cycleRepository.findAll()).thenReturn(List.of(existing));
+        when(cycleRepository.findByWorkspaceId(WORKSPACE_ID)).thenReturn(Optional.of(existing));
         when(cycleRepository.save(existing)).thenReturn(existing);
 
         cycleService.saveCycleData(new CycleData(30, 6, TODAY.minusDays(2)));

@@ -1,5 +1,7 @@
 package backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -15,6 +17,11 @@ public class CalendarEvent {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Workspace that owns this record. Set once and never sent to the browser
+    @JsonIgnore
+    @Column(nullable = false, updatable = false)
+    private Long workspaceId;
 
     // Stores the date associated with the calendar event
     private LocalDate eventDate;
@@ -33,6 +40,14 @@ public class CalendarEvent {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(Long workspaceId) {
+        this.workspaceId = workspaceId;
     }
 
     public LocalDate getEventDate() {

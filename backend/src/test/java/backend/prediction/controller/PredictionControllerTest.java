@@ -1,5 +1,6 @@
 package backend.prediction.controller;
 
+import backend.config.WorkspaceConfig;
 import backend.prediction.dto.CyclePredictionDTO;
 import backend.prediction.dto.ProjectedCycleDTO;
 import backend.prediction.engine.PredictionState;
@@ -7,6 +8,8 @@ import backend.prediction.service.PredictionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -20,7 +23,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Tests the JSON shape of the prediction endpoint, using a mocked service
 // so no database is required
-@WebMvcTest(PredictionController.class)
+@WebMvcTest(
+        value = PredictionController.class,
+        // The session requirement is covered by WorkspaceIsolationIntegrationTest
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE, classes = WorkspaceConfig.class))
 class PredictionControllerTest {
 
     @Autowired

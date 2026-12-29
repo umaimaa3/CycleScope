@@ -1,11 +1,14 @@
 package backend.prediction.controller;
 
+import backend.config.WorkspaceConfig;
 import backend.exception.InvalidRequestException;
 import backend.prediction.dto.CalendarDayDTO;
 import backend.prediction.service.CalendarDayService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,7 +22,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Tests the JSON shape and error responses of the calendar-days endpoint,
 // using a mocked service so no database is required
-@WebMvcTest(CalendarDayController.class)
+@WebMvcTest(
+        value = CalendarDayController.class,
+        // The session requirement is covered by WorkspaceIsolationIntegrationTest
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE, classes = WorkspaceConfig.class))
 class CalendarDayControllerTest {
 
     private static final LocalDate FROM = LocalDate.of(2026, 3, 1);

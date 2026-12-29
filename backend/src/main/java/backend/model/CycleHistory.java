@@ -3,6 +3,8 @@ package backend.model;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,6 +20,11 @@ public class CycleHistory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Workspace that owns this record. Set once and never sent to the browser
+    @JsonIgnore
+    @Column(nullable = false, updatable = false)
+    private Long workspaceId;
 
     // Represents if this cycle is currently ACTIVE or COMPLETED
     //
@@ -77,6 +84,14 @@ public class CycleHistory {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(Long workspaceId) {
+        this.workspaceId = workspaceId;
     }
 
     public int getCycleNumber() {

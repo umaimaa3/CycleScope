@@ -6,6 +6,7 @@ import backend.exception.NotFoundException;
 import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.repository.CycleHistoryRepository;
+import backend.workspace.CurrentWorkspace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +40,7 @@ class CycleHistoryServiceTest {
     private static final LocalDate ACTIVE_START = LocalDate.of(2026, 10, 1);
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 20);
     private static final Long CYCLE_ID = 1L;
+    private static final Long WORKSPACE_ID = 3L;
 
     @Mock
     private CycleHistoryRepository cycleHistoryRepository;
@@ -56,7 +58,15 @@ class CycleHistoryServiceTest {
                 ZoneOffset.UTC
         );
 
-        cycleHistoryService = new CycleHistoryService(cycleHistoryRepository, historicalStatisticsService, fixedClock);
+        cycleHistoryService = new CycleHistoryService(
+                cycleHistoryRepository, historicalStatisticsService, fixedClock, workspace());
+    }
+
+    // The workspace every query in these tests must be limited to
+    private static CurrentWorkspace workspace() {
+        CurrentWorkspace workspace = new CurrentWorkspace();
+        workspace.setId(WORKSPACE_ID);
+        return workspace;
     }
 
     // Stubs an existing active cycle that is also the latest recorded cycle
@@ -64,7 +74,7 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = new CycleHistory(1, ACTIVE_START);
 
-        when(cycleHistoryRepository.findTopByOrderByCycleNumberDesc())
+        when(cycleHistoryRepository.findTopByWorkspaceIdOrderByCycleNumberDesc(WORKSPACE_ID))
                 .thenReturn(Optional.of(activeCycle));
 
         return activeCycle;
@@ -76,7 +86,7 @@ class CycleHistoryServiceTest {
         CycleHistory cycle = new CycleHistory(1, ACTIVE_START);
         cycle.setStatus(status);
 
-        when(cycleHistoryRepository.findById(CYCLE_ID))
+        when(cycleHistoryRepository.findByIdAndWorkspaceId(CYCLE_ID, WORKSPACE_ID))
                 .thenReturn(Optional.of(cycle));
 
         return cycle;
@@ -142,7 +152,7 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
         givenPredictedCycleLength(28);
 
@@ -158,8 +168,13 @@ class CycleHistoryServiceTest {
         assertEquals(15, activeCycle.getActualCycleLength());
         assertFalse(newCycle.isStartDateUncertain());
 
-        verify(cycleHistoryRepository).save(activeCycle);
-        verify(cycleHistoryRepository).save(newCycle);
+        assertEquals(WORKSPACE_ID, newCycle.getWorkspaceId());
+
+        // The completion is written before the new ACTIVE cycle is inserted
+        InOrder order = inOrder(cycleHistoryRepository);
+        order.verify(cycleHistoryRepository).save(activeCycle);
+        order.verify(cycleHistoryRepository).flush();
+        order.verify(cycleHistoryRepository).save(newCycle);
     }
 
     @Test
@@ -167,7 +182,7 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
         givenPredictedCycleLength(28);
 
@@ -180,9 +195,9 @@ class CycleHistoryServiceTest {
     @Test
     void firstCycleEverIsCreatedAsActiveCycleOne() {
 
-        when(cycleHistoryRepository.findTopByOrderByCycleNumberDesc())
+        when(cycleHistoryRepository.findTopByWorkspaceIdOrderByCycleNumberDesc(WORKSPACE_ID))
                 .thenReturn(Optional.empty());
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.empty());
 
         CycleHistory newCycle = cycleHistoryService.recordPeriodStart(ACTIVE_START, false);
@@ -206,7 +221,7 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
         givenPredictedCycleLength(predictedCycleLength);
 
@@ -238,7 +253,7 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
 
         // Records the active cycle's status at the moment the predicted
@@ -261,7 +276,7 @@ class CycleHistoryServiceTest {
     @Test
     void endForMissingCycleIsNotFound() {
 
-        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+        when(cycleHistoryRepository.findByIdAndWorkspaceId(CYCLE_ID, WORKSPACE_ID)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
                 () -> cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START));
@@ -346,7 +361,7 @@ class CycleHistoryServiceTest {
     @Test
     void stillLateForMissingCycleIsNotFound() {
 
-        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+        when(cycleHistoryRepository.findByIdAndWorkspaceId(CYCLE_ID, WORKSPACE_ID)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
                 () -> cycleHistoryService.recordStillLate(CYCLE_ID));
@@ -398,7 +413,7 @@ class CycleHistoryServiceTest {
 
         CycleHistory activeCycle = givenLatestActiveCycle();
 
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
         givenPredictedCycleLength(28);
 
@@ -415,7 +430,7 @@ class CycleHistoryServiceTest {
     @Test
     void undoForMissingCycleIsNotFound() {
 
-        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+        when(cycleHistoryRepository.findByIdAndWorkspaceId(CYCLE_ID, WORKSPACE_ID)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
                 () -> cycleHistoryService.undoLatestPeriodStart(CYCLE_ID));
@@ -449,8 +464,8 @@ class CycleHistoryServiceTest {
         previous.setLateConfirmedOn(ACTIVE_START.minusDays(5));
 
         CycleHistory active = new CycleHistory(2, ACTIVE_START);
-        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.of(active));
-        when(cycleHistoryRepository.findAll()).thenReturn(List.of(previous, active));
+        when(cycleHistoryRepository.findByIdAndWorkspaceId(CYCLE_ID, WORKSPACE_ID)).thenReturn(Optional.of(active));
+        when(cycleHistoryRepository.findAllByWorkspaceId(WORKSPACE_ID)).thenReturn(List.of(previous, active));
 
         cycleHistoryService.undoLatestPeriodStart(CYCLE_ID);
 
@@ -476,7 +491,7 @@ class CycleHistoryServiceTest {
     void undoingTheOnlyCycleLeavesNoHistory() {
 
         CycleHistory active = givenCycleWithId(CycleStatus.ACTIVE);
-        when(cycleHistoryRepository.findAll()).thenReturn(List.of(active));
+        when(cycleHistoryRepository.findAllByWorkspaceId(WORKSPACE_ID)).thenReturn(List.of(active));
 
         cycleHistoryService.undoLatestPeriodStart(CYCLE_ID);
 
@@ -489,7 +504,7 @@ class CycleHistoryServiceTest {
     @Test
     void clearEndForMissingCycleIsNotFound() {
 
-        when(cycleHistoryRepository.findById(CYCLE_ID)).thenReturn(Optional.empty());
+        when(cycleHistoryRepository.findByIdAndWorkspaceId(CYCLE_ID, WORKSPACE_ID)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
                 () -> cycleHistoryService.clearPeriodEnd(CYCLE_ID));
@@ -533,7 +548,7 @@ class CycleHistoryServiceTest {
         CycleHistory activeCycle = givenLatestActiveCycle();
         activeCycle.setActualEndDate(end);
 
-        when(cycleHistoryRepository.findByStatus(CycleStatus.ACTIVE))
+        when(cycleHistoryRepository.findByWorkspaceIdAndStatus(WORKSPACE_ID, CycleStatus.ACTIVE))
                 .thenReturn(Optional.of(activeCycle));
 
         return activeCycle;
