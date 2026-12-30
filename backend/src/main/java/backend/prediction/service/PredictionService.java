@@ -9,9 +9,9 @@ import backend.service.HistoricalStatisticsService;
 import backend.service.CycleService;
 import backend.model.CycleData;
 import backend.model.CycleHistory;
+import backend.workspace.VisitorClock;
 
 import org.springframework.stereotype.Service;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -32,15 +32,15 @@ public class PredictionService {
     // Provides historical statistics for prediction values
     private final HistoricalStatisticsService historicalStatisticsService;
 
-    // Provides today's date for cycle-day calculations
-    private final Clock clock;
+    // Provides the visitor's date for cycle-day calculations
+    private final VisitorClock visitorClock;
 
     // Constructor injection provides the services this prediction workflow depends on
-    public PredictionService(CycleService cycleService, CycleHistoryService cycleHistoryService, HistoricalStatisticsService historicalStatisticsService, Clock clock) {
+    public PredictionService(CycleService cycleService, CycleHistoryService cycleHistoryService, HistoricalStatisticsService historicalStatisticsService, VisitorClock visitorClock) {
         this.cycleService = cycleService;
         this.cycleHistoryService = cycleHistoryService;
         this.historicalStatisticsService = historicalStatisticsService;
-        this.clock = clock;
+        this.visitorClock = visitorClock;
     }
 
     // Determines which confirmed period start date should be used
@@ -94,7 +94,7 @@ public class PredictionService {
         Integer loggedPeriodLength,
         LocalDate earliestNextStartDate) {
 
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = visitorClock.today();
 
         // Calculate the number of days since the current cycle began
         long diffDays = ChronoUnit.DAYS.between(referenceDate, today);

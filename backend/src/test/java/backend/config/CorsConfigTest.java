@@ -4,6 +4,7 @@ import backend.controller.CycleHistoryController;
 import backend.service.CycleHistoryService;
 import backend.service.DemoSessionService;
 import backend.workspace.CurrentWorkspace;
+import backend.workspace.VisitorClock;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -34,6 +35,9 @@ class CorsConfigTest {
 
     @MockitoBean
     private CurrentWorkspace currentWorkspace;
+
+    @MockitoBean
+    private VisitorClock visitorClock;
 
     @Test
     void configuredOriginIsAllowed() throws Exception {

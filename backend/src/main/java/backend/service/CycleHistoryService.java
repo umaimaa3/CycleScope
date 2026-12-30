@@ -9,11 +9,11 @@ import backend.prediction.engine.PredictionEngine;
 import backend.prediction.engine.PredictionState;
 import backend.repository.CycleHistoryRepository;
 import backend.workspace.CurrentWorkspace;
+import backend.workspace.VisitorClock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -30,8 +30,8 @@ public class CycleHistoryService {
     // completed cycle reached the Ghost threshold
     private final HistoricalStatisticsService historicalStatisticsService;
 
-    // Provides today's date for rejecting future period dates
-    private final Clock clock;
+    // Provides the visitor's date for rejecting future period dates
+    private final VisitorClock visitorClock;
 
     // Identifies the workspace all queries are limited to
     private final CurrentWorkspace currentWorkspace;
@@ -41,11 +41,11 @@ public class CycleHistoryService {
     public CycleHistoryService(
             CycleHistoryRepository cycleHistoryRepository,
             HistoricalStatisticsService historicalStatisticsService,
-            Clock clock,
+            VisitorClock visitorClock,
             CurrentWorkspace currentWorkspace) {
         this.cycleHistoryRepository = cycleHistoryRepository;
         this.historicalStatisticsService = historicalStatisticsService;
-        this.clock = clock;
+        this.visitorClock = visitorClock;
         this.currentWorkspace = currentWorkspace;
     }
 
@@ -152,7 +152,7 @@ public class CycleHistoryService {
             throw new InvalidRequestException("actualStartDate is required.");
         }
 
-        if (actualStartDate.isAfter(LocalDate.now(clock))) {
+        if (actualStartDate.isAfter(visitorClock.today())) {
             throw new InvalidRequestException("actualStartDate cannot be in the future.");
         }
 
@@ -280,7 +280,7 @@ public class CycleHistoryService {
                     "actualEndDate cannot be before the cycle's start date.");
         }
 
-        if (actualEndDate.isAfter(LocalDate.now(clock))) {
+        if (actualEndDate.isAfter(visitorClock.today())) {
             throw new InvalidRequestException("actualEndDate cannot be in the future.");
         }
 
@@ -360,7 +360,7 @@ public class CycleHistoryService {
                     "A still-late answer can only be recorded for the active cycle.");
         }
 
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = visitorClock.today();
 
         PredictionState predictionState = PredictionEngine.determinePredictionState(
                 cycle.getActualStartDate(),

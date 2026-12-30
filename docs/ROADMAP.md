@@ -180,10 +180,15 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-28). Basic sessio
 
 ## Milestone 5 — Demo Scenarios and Session Lifecycle
 
+Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering from an expired session was moved here from Milestone 8.
+
+- [x] Use the visitor's time zone for "today".
+  - `VisitorClock` and the `X-Time-Zone` header; `VisitorTimeZoneIntegrationTest`.
 - [ ] Define the fictional scenario template data model using day offsets.
 - [ ] Seed the default regular-cycle scenario, including enough completed cycles for weighted statistics.
 - [ ] Fill new demo sessions from the default scenario, and reset and expire sessions.
 - [ ] Delete inactive sessions with a scheduled job.
+- [ ] Start a new session automatically when a tab's session has expired, and tell the visitor.
 - [ ] Seed Extended and Ghost scenarios for automated tests and documentation screenshots.
   - Decided: these are not exposed in the main demo UI for now.
 - [ ] Test that every scenario produces the expected cycle day and prediction state for a fixed clock.
@@ -231,7 +236,7 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-28). Basic sessio
 
 - [ ] Add a reset control.
 - [ ] Show that all data is fictional and that the demo is not medical advice.
-- [ ] Handle expired sessions, backend start-up delays, and errors.
+- [ ] Handle backend start-up delays and errors.
 
 ## Milestone 9 — Deployment and Release
 

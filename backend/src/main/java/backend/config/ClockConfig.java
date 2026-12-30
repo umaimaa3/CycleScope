@@ -8,7 +8,8 @@ import java.time.Clock;
 @Configuration
 public class ClockConfig {
 
-    // Provides the current date and time to services that need "today"
+    // Provides the current time. Services that need "today" use VisitorClock,
+    // which applies the visitor's time zone
     // Injecting a Clock instead of calling LocalDate.now() directly
     // lets tests supply a fixed date
     @Bean

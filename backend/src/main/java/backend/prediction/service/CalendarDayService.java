@@ -9,9 +9,9 @@ import backend.prediction.dto.ProjectedCycleDTO;
 import backend.prediction.engine.PredictionEngine;
 import backend.prediction.engine.PredictionState;
 import backend.service.CycleHistoryService;
+import backend.workspace.VisitorClock;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -30,15 +30,15 @@ public class CalendarDayService {
 
     private final CycleHistoryService cycleHistoryService;
     private final PredictionService predictionService;
-    private final Clock clock;
+    private final VisitorClock visitorClock;
 
     public CalendarDayService(
             CycleHistoryService cycleHistoryService,
             PredictionService predictionService,
-            Clock clock) {
+            VisitorClock visitorClock) {
         this.cycleHistoryService = cycleHistoryService;
         this.predictionService = predictionService;
-        this.clock = clock;
+        this.visitorClock = visitorClock;
     }
 
     // Returns one entry per date from "from" to "to", inclusive
@@ -46,7 +46,7 @@ public class CalendarDayService {
 
         validateRange(from, to);
 
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = visitorClock.today();
 
         List<CycleHistory> completedCycles = cycleHistoryService.getAllCycles()
                 .stream()

@@ -6,6 +6,7 @@ import backend.exception.NotFoundException;
 import backend.model.SymptomLog;
 import backend.repository.SymptomLogRepository;
 import backend.workspace.CurrentWorkspace;
+import backend.workspace.VisitorClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,7 +50,7 @@ class SymptomLogServiceTest {
                 ZoneOffset.UTC
         );
 
-        symptomLogService = new SymptomLogService(symptomLogRepository, fixedClock, workspace());
+        symptomLogService = new SymptomLogService(symptomLogRepository, new VisitorClock(fixedClock), workspace());
     }
 
     // The workspace every query in these tests must be limited to

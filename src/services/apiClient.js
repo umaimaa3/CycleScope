@@ -12,6 +12,7 @@ export const API_BASE_URL = "http://localhost:8080";
 // only keeps visitors' fictional data apart
 export const SESSION_STORAGE_KEY = "cyclescope.demoSession";
 const SESSION_HEADER = "X-Demo-Session";
+const TIME_ZONE_HEADER = "X-Time-Zone";
 
 const NETWORK_ERROR_MESSAGE = "Could not reach the server. Please try again.";
 
@@ -32,6 +33,13 @@ async function readErrorDetail(response) {
   } catch {
     return null;
   }
+}
+
+// The backend works out "today" in this time zone (an IANA name such as
+// "America/Toronto"). Read for each request, so it follows a visitor who travels
+function timeZoneHeader() {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return timeZone ? { [TIME_ZONE_HEADER]: timeZone } : {};
 }
 
 // Sends one request and returns the parsed JSON body, or null when the
@@ -63,7 +71,10 @@ async function send(path, options) {
 let pendingSession = null;
 
 async function createSession() {
-  const { token } = await send("/api/demo-sessions", { method: "POST" });
+  const { token } = await send("/api/demo-sessions", {
+    method: "POST",
+    headers: timeZoneHeader(),
+  });
   sessionStorage.setItem(SESSION_STORAGE_KEY, token);
   return token;
 }
@@ -87,7 +98,10 @@ async function getSessionToken() {
 // Sends a request to the backend in this tab's demo session and returns the
 // parsed JSON body, or null when the response has no body
 export async function apiRequest(path, { method = "GET", body } = {}) {
-  const options = { method, headers: { [SESSION_HEADER]: await getSessionToken() } };
+  const options = {
+    method,
+    headers: { [SESSION_HEADER]: await getSessionToken(), ...timeZoneHeader() },
+  };
 
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";

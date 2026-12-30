@@ -3,9 +3,9 @@ package backend.service;
 import backend.exception.InvalidRequestException;
 import backend.model.CycleData;
 import backend.repository.CycleRepository;
-import java.time.Clock;
 import java.time.LocalDate;
 import backend.workspace.CurrentWorkspace;
+import backend.workspace.VisitorClock;
 import org.springframework.stereotype.Service;
 
 // Service layer responsible for managing the user's cycle configuration
@@ -21,8 +21,8 @@ public class CycleService {
     // Repository used to access CycleData records in the database
     private final CycleRepository cycleRepository;
 
-    // Provides today's date for the default last period start
-    private final Clock clock;
+    // Provides the visitor's date for the default last period start
+    private final VisitorClock visitorClock;
 
     // Identifies the workspace all queries are limited to
     private final CurrentWorkspace currentWorkspace;
@@ -30,10 +30,10 @@ public class CycleService {
     // Constructor injection provides the repository, clock, and workspace dependencies
     public CycleService(
             CycleRepository cycleRepository,
-            Clock clock,
+            VisitorClock visitorClock,
             CurrentWorkspace currentWorkspace) {
         this.cycleRepository = cycleRepository;
-        this.clock = clock;
+        this.visitorClock = visitorClock;
         this.currentWorkspace = currentWorkspace;
     }
 
@@ -41,7 +41,7 @@ public class CycleService {
     // If none exists, returns default values for initial use
     public CycleData getCycleData() {
         return cycleRepository.findByWorkspaceId(currentWorkspace.getId())
-                .orElse(new CycleData(28, 5, LocalDate.now(clock)));
+                .orElse(new CycleData(28, 5, visitorClock.today()));
     }
 
     // Rejects cycle configurations outside the supported ranges
@@ -68,7 +68,7 @@ public class CycleService {
             throw new InvalidRequestException("lastPeriod is required.");
         }
 
-        if (cycleData.getLastPeriod().isAfter(LocalDate.now(clock))) {
+        if (cycleData.getLastPeriod().isAfter(visitorClock.today())) {
             throw new InvalidRequestException("lastPeriod cannot be in the future.");
         }
     }

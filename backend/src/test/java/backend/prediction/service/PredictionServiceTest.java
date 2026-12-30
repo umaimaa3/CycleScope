@@ -8,6 +8,7 @@ import backend.prediction.engine.PredictionState;
 import backend.service.CycleHistoryService;
 import backend.service.CycleService;
 import backend.service.HistoricalStatisticsService;
+import backend.workspace.VisitorClock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -55,7 +56,7 @@ class PredictionServiceTest {
                 cycleService,
                 cycleHistoryService,
                 historicalStatisticsService,
-                fixedClock
+                new VisitorClock(fixedClock)
         );
     }
 

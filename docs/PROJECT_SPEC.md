@@ -37,6 +37,8 @@ Verify the exact current dependencies, versions, project structure, and configur
 - **Isolated, temporary visitor changes.** Each visitor works in their own demo session. Changes in one session are never visible to another session and never alter the template data.
 - **Session storage.** The frontend keeps the demo session identifier in `sessionStorage`, so each browser tab has its own session and closing the tab abandons it. Abandoned sessions are deleted by the backend after a period of inactivity.
 - **Reset.** Visitors can reset their session to the original fictional starting state.
+- **Session expiry.** A session stops working after 24 hours without activity and is then deleted with its data (decided on 2026-12-29).
+- **Cycle setup.** Visitors can edit the cycle setup page; reset undoes it (decided on 2026-12-29).
 - **Coherent over time.** Date-dependent information (cycle dates, cycle day, phase, predictions, and daily planning) stays consistent with the current date. Starting data is defined relative to the date a session is created, not as fixed calendar dates, so it never needs to be manually updated.
 - **Default scenario.** The main demo uses a fictional person with a relatively regular cycle so visitors can easily explore the main features.
 - **Edge-case scenarios.** Separate fictional scenarios for Extended and Ghost cycles are used for automated tests and for screenshots in portfolio and project documentation. They are not part of the main demo experience for now.
@@ -97,7 +99,7 @@ Decided on 2026-12-23. In these rules:
 
 - **S** is the reference start date: the active cycle's confirmed start, or `CycleData.lastPeriod` when no cycle history exists. The same rules apply in both cases.
 - **P** is the predicted cycle length from `HistoricalStatisticsService`.
-- **d** is the number of days from S to today (the 0-based cycle-day index). Today comes from the injected `Clock`.
+- **d** is the number of days from S to today (the 0-based cycle-day index). Today is the visitor's local date (`VisitorClock`).
 - The **expected date** is S + P.
 - The **Ghost extension** is 15 days, a constant in `PredictionEngine`. It is a product rule, not a medical definition.
 
@@ -349,8 +351,7 @@ Maintain an explicit list of unresolved questions, including:
 - Energy rating scale.
 - Which symptom data should influence scheduling.
 - Whether `CalendarEvent` and `Task` should eventually be merged, or whether events should reduce available time.
-- Whether visitors can edit the fallback cycle configuration (the current `/setup` page) in the demo.
-- Demo session inactivity timeout and per-session data limits.
+- Per-session data limits.
 - Production hosting and deployment configuration, including whether the frontend and backend are served from the same origin.
 - Nutrition AI provider and generation strategy (deferred).
 - Nutrition knowledge schema (deferred).

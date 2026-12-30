@@ -18,7 +18,13 @@ function mockFetch(result) {
   return fetchMock;
 }
 
+beforeEach(() => {
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+    .mockReturnValue({ timeZone: "Asia/Tokyo" });
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   sessionStorage.clear();
 });
@@ -36,7 +42,7 @@ describe("apiRequest", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(`${API_BASE_URL}/api/prediction`, {
       method: "GET",
-      headers: { "X-Demo-Session": "stored-token" },
+      headers: { "X-Demo-Session": "stored-token", "X-Time-Zone": "Asia/Tokyo" },
     });
   });
 
@@ -50,7 +56,7 @@ describe("apiRequest", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(`${API_BASE_URL}/api/cycle-history/start`, {
       method: "POST",
-      headers: { "X-Demo-Session": "stored-token", "Content-Type": "application/json" },
+      headers: { "X-Demo-Session": "stored-token", "X-Time-Zone": "Asia/Tokyo", "Content-Type": "application/json" },
       body: '{"actualStartDate":"2026-12-25"}',
     });
   });
@@ -121,10 +127,10 @@ describe("demo session", () => {
     await apiRequest("/api/prediction");
 
     expect(fetchMock.mock.calls).toEqual([
-      [SESSION_URL, { method: "POST" }],
+      [SESSION_URL, { method: "POST", headers: { "X-Time-Zone": "Asia/Tokyo" } }],
       [`${API_BASE_URL}/api/prediction`, {
         method: "GET",
-        headers: { "X-Demo-Session": "new-token-1" },
+        headers: { "X-Demo-Session": "new-token-1", "X-Time-Zone": "Asia/Tokyo" },
       }],
     ]);
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe("new-token-1");

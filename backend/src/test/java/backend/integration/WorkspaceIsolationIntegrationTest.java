@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -48,8 +48,8 @@ class WorkspaceIsolationIntegrationTest {
 
     static Clock clock() {
         return Clock.fixed(
-                TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(),
-                ZoneId.systemDefault());
+                TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+                ZoneOffset.UTC);
     }
 
     @Autowired
