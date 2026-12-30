@@ -23,11 +23,15 @@ public class DemoSession {
 
     private Instant createdAt;
 
+    // Used to expire inactive sessions
+    private Instant lastActiveAt;
+
     protected DemoSession() {}
 
     public DemoSession(UUID token, Instant createdAt) {
         this.token = token;
         this.createdAt = createdAt;
+        this.lastActiveAt = createdAt;
     }
 
     public Long getId() {
@@ -40,5 +44,9 @@ public class DemoSession {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getLastActiveAt() {
+        return lastActiveAt;
     }
 }

@@ -195,18 +195,19 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
 - [x] Lookups, updates, and deletions by ID cannot reach another session's records.
 - [x] Requests without a valid session identifier are rejected.
   - All three on 2026-12-28 by `WorkspaceIsolationIntegrationTest`.
-- [ ] Visitor changes never modify template data.
-- [ ] Resetting a session restores the scenario's starting state.
+- [x] Visitor changes never modify template data.
+- [x] Resetting a session restores the scenario's starting state.
 - [ ] Inactive sessions are deleted after the configured timeout, and active sessions are not.
 - [ ] Per-session data limits are enforced.
 
 ### Scenarios
 
-- [ ] Template day offsets are converted to dates relative to the session creation date.
-- [ ] The default regular-cycle scenario has enough completed cycles for weighted statistics and produces state `NORMAL`.
-- [ ] The Extended scenario produces state `EXTENDED`.
-- [ ] The Ghost scenario produces state `GHOST` with projections.
-- [ ] Each scenario produces the same results for the same fixed clock.
+- [x] Template day offsets are converted to dates relative to the session creation date.
+- [x] The default regular-cycle scenario has enough completed cycles for weighted statistics and produces state `NORMAL`.
+- [x] The Extended scenario produces state `EXTENDED`.
+- [x] The Ghost scenario produces state `GHOST` with projections.
+- [x] Each scenario produces the same results for the same fixed clock.
+  - These and the template and reset checks above: `ScenarioIntegrationTest` (2026-12-29).
 
 Extended and Ghost scenarios are covered by automated tests and used for documentation screenshots. They are not part of the main demo UI.
 

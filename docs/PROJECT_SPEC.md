@@ -274,6 +274,14 @@ Help users plan tasks across a week or month using practical constraints, their 
 - **Visitor control.** Visitors can change energy levels and tasks and regenerate the schedule.
 - **Explainable patterns, not ML.** Patterns are found with transparent rule- or statistics-based calculations over the user's own logged energy and symptoms, not machine learning.
 
+### Signals for expected energy (decided)
+
+Decided on 2026-12-29. In order of priority:
+
+1. The daily energy rating, the most direct signal.
+2. Logged symptoms, both negative and positive, which refine and explain it. Positive options are Focused, Motivated, Good mood, Calm, and Sociable. "High energy" is left out because the rating covers it. Positive logging also separates a good day from a day with nothing logged.
+3. General phase information, only as a fallback when there is not enough history for that part of the cycle, and always labelled as general.
+
 ### Potential inputs
 
 - Task name and description.
@@ -303,7 +311,11 @@ Only collect and use inputs that are justified by the feature requirements.
 
 The implementation is undecided. Begin by defining requirements and constraints. A rule-based or scoring-based approach may be sufficient. Consider optimization or constraint-satisfaction techniques only if the requirements justify them.
 
+Ideas to review when the milestone begins: a task type (focus, physical, social, or admin) that can be matched to logged symptoms; showing how much history an estimate is based on; and planning less on days with low expected energy.
+
 The current proposal, for review when the milestone begins:
+
+Use cycle days, not only phases, when looking for patterns. Symptoms and energy often change within a phase: for example, days 1 and 2 of a period can be much harder than its last days, and one average for the whole phase would be wrong for both. The demo scenario's symptoms follow this pattern as this fictional person's history, not as a general rule. Decided on 2026-12-29.
 
 1. Estimate expected energy for each upcoming day from the average logged energy and symptom intensity for the same cycle phase or cycle-day range in past cycles, requiring a minimum number of observations.
 2. Use a visitor's logged energy for a day in place of the estimate.

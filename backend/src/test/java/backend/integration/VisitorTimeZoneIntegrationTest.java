@@ -1,8 +1,9 @@
 package backend.integration;
 
+import backend.model.DemoSession;
+import backend.repository.DemoSessionRepository;
 import backend.workspace.TimeZoneInterceptor;
 import backend.workspace.WorkspaceInterceptor;
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -44,12 +46,15 @@ class VisitorTimeZoneIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private DemoSessionRepository demoSessionRepository;
+
     private String token;
 
     @BeforeEach
-    void createSession() throws Exception {
-        token = JsonPath.read(mockMvc.perform(post("/api/demo-sessions"))
-                .andReturn().getResponse().getContentAsString(), "$.token");
+    void createEmptySession() {
+        token = demoSessionRepository.save(new DemoSession(UUID.randomUUID(), clock.instant()))
+                .getToken().toString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String timeZone)

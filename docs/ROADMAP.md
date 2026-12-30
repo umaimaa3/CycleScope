@@ -184,14 +184,16 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering f
 
 - [x] Use the visitor's time zone for "today".
   - `VisitorClock` and the `X-Time-Zone` header; `VisitorTimeZoneIntegrationTest`.
-- [ ] Define the fictional scenario template data model using day offsets.
-- [ ] Seed the default regular-cycle scenario, including enough completed cycles for weighted statistics.
-- [ ] Fill new demo sessions from the default scenario, and reset and expire sessions.
+- [x] Define the fictional scenario template data model using day offsets.
+- [x] Seed the default regular-cycle scenario, including enough completed cycles for weighted statistics.
+- [x] Fill new demo sessions from the default scenario, and reset sessions.
+  - `DemoSessionService` and `ScenarioRepository`; `ScenarioIntegrationTest`.
+- [ ] Expire inactive sessions.
 - [ ] Delete inactive sessions with a scheduled job.
 - [ ] Start a new session automatically when a tab's session has expired, and tell the visitor.
-- [ ] Seed Extended and Ghost scenarios for automated tests and documentation screenshots.
+- [x] Seed Extended and Ghost scenarios for automated tests and documentation screenshots.
   - Decided: these are not exposed in the main demo UI for now.
-- [ ] Test that every scenario produces the expected cycle day and prediction state for a fixed clock.
+- [x] Test that every scenario produces the expected cycle day and prediction state for a fixed clock.
 
 ## Milestone 6 — Symptoms, Daily Energy, and Patterns
 
@@ -199,12 +201,15 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering f
 - [ ] Define any missing symptom data structures.
 - [ ] Add daily energy logging (one rating per day).
   - Rating scale not finalized; 1–5 proposed.
+- [ ] Add positive symptom options alongside the existing ones (`PROJECT_SPEC.md` Section 6).
 - [ ] Associate recorded symptoms and energy with dates and relevant cycle context.
 - [ ] Create historical aggregation logic.
+  - Group by cycle day, not only by phase (`PROJECT_SPEC.md` Section 6).
 - [ ] Display useful symptom and cycle trends.
 - [ ] Handle incomplete data and uncertain phase assignments.
 - [ ] Avoid presenting correlations as proof of causation.
-- [ ] Include fictional symptom and energy history in the demo scenario.
+- [ ] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
+  - Negative symptoms were added in Milestone 5.
 - [ ] Test analytics against known sample data.
 
 ## Milestone 7 — Task Planner
@@ -217,6 +222,7 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering f
 - [ ] Define user availability and schedule horizon.
 - [ ] Decide how daily energy and availability feed into scheduling.
 - [ ] Decide which cycle and symptom signals are useful.
+  - The order of priority is decided (`PROJECT_SPEC.md` Section 6).
 - [ ] Compare simple rule/scoring approaches with alternatives.
 - [ ] Design the planner UI.
 

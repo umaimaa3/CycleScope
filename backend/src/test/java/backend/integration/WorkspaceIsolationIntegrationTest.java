@@ -1,5 +1,7 @@
 package backend.integration;
 
+import backend.model.DemoSession;
+import backend.repository.DemoSessionRepository;
 import backend.workspace.WorkspaceInterceptor;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
@@ -24,7 +26,6 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -56,20 +57,24 @@ class WorkspaceIsolationIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private DemoSessionRepository demoSessionRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     private String owner;
     private String other;
 
     @BeforeEach
-    void createSessions() throws Exception {
+    void createSessions() {
         owner = createSession();
         other = createSession();
     }
 
-    private String createSession() throws Exception {
-        return read(mockMvc.perform(post("/api/demo-sessions"))
-                .andExpect(status().isCreated()), "$.token");
+    // Saved directly, so the workspaces start without scenario data
+    private String createSession() {
+        return demoSessionRepository.save(new DemoSession(UUID.randomUUID(), clock.instant()))
+                .getToken().toString();
     }
 
     private static <T> T read(ResultActions result, String path) throws Exception {
@@ -124,7 +129,8 @@ class WorkspaceIsolationIntegrationTest {
             "GET, /api/calendar-days?from=2026-06-01&to=2026-06-02",
             "GET, /api/symptoms", "POST, /api/symptoms", "DELETE, /api/symptoms/1",
             "GET, /api/calendar-events", "POST, /api/calendar-events",
-            "PUT, /api/calendar-events/1", "DELETE, /api/calendar-events/1"
+            "PUT, /api/calendar-events/1", "DELETE, /api/calendar-events/1",
+            "POST, /api/demo-sessions/reset"
     })
     void requestsWithoutAValidSessionAreRejected(String method, String path) throws Exception {
 
@@ -142,11 +148,6 @@ class WorkspaceIsolationIntegrationTest {
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.detail").value(
                         "This demo session has expired. Please start a new one."));
-    }
-
-    @Test
-    void eachSessionGetsItsOwnToken() {
-        assertNotEquals(owner, other);
     }
 
     @Test

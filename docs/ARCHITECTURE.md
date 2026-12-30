@@ -102,7 +102,7 @@ Prediction state is derived on each request and is never stored. Anomaly flags a
 
 ## 4. Demo Sessions and Data Isolation
 
-**Status: partly implemented.** The backend creates sessions, requires the `X-Demo-Session` header, and scopes all visitor data (Milestone 4), and the frontend creates a session per tab and sends the header. Scenario templates, reset, and expiry are Milestone 5.
+**Status: partly implemented.** The backend creates sessions, requires the `X-Demo-Session` header, and scopes all visitor data (Milestone 4), and the frontend creates a session per tab and sends the header. New sessions start with the `REGULAR` scenario and can be reset (Milestone 5). Expiry is not implemented yet.
 
 ### Workspace scoping
 
@@ -118,7 +118,7 @@ Decided on 2026-12-28:
 - One `demo_session` table represents both the session and its workspace. Its internal `id` is what `workspace_id` columns reference; its separate random `token` is the identifier the browser sends. The internal ID is never returned by the API.
 - Scoping uses explicit repository queries that take the workspace ID, not a hidden Hibernate filter, so it can be reviewed and tested.
 - A missing or malformed session identifier returns 400. An unknown or expired one returns 410, so the frontend can tell it apart from a missing record (404).
-- Basic session creation and the frontend header are part of Milestone 4, so the app keeps working in the browser. New sessions start empty until Milestone 5 adds scenario templates.
+- Basic session creation and the frontend header are part of Milestone 4, so the app keeps working in the browser. New sessions started empty until Milestone 5 added scenario templates.
 - Rows that existed before workspaces are assigned to one workspace of their own (the "legacy" workspace) by the migration. Databases with no such rows do not get one.
 - Requests to create symptoms and calendar events use request objects without an `id`, so they cannot overwrite an existing record.
 
@@ -126,8 +126,9 @@ Decided on 2026-12-28:
 
 Decided on 2026-12-29:
 
-- The default scenario has 6 completed cycles of 28, 29, 27, 30, 28, and 29 days, with period lengths of 5, 5, 4, 5, 6, and 5 days, and an active cycle that started 11 days before the session (cycle day 12). It also has a few symptoms and calendar events.
-- Reset is an endpoint that restores the starting data and keeps the same session. Its button is part of Milestone 8.
+- The default scenario has 6 completed cycles of 28, 29, 27, 30, 28, and 29 days, with period lengths of 5, 5, 4, 5, 6, and 5 days, and an active cycle that started 11 days before the session (cycle day 12). It also has calendar events and symptoms in every cycle, strongest on days 1 and 2 of a period and milder towards its end.
+- `Scenario` names the templates and `ScenarioRepository` copies one into a workspace with SQL. The templates are `scenario`, `scenario_cycle`, `scenario_symptom`, and `scenario_calendar_event` (V5). Once V5 is applied, changing the fictional data needs a new migration.
+- Reset is an endpoint (`POST /api/demo-sessions/reset`) that restores the starting data and keeps the same session. Its button is part of Milestone 8.
 - A session expires after 24 hours without activity: requests then return 410, and an hourly job deletes the session and its data.
 - When a tab's session has expired, the frontend starts a new session, reloads the page, and says so. It does not repeat a save that failed. This was moved from Milestone 8.
 - The workspace that holds the pre-V4 development rows is not exempt from expiry.
