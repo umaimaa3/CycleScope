@@ -29,7 +29,7 @@
 - **Late Day:** A day of the active cycle after its expected period date.
 - **Still-Late Answer:** A visitor's answer to the Ghost prompt that the period has not started (`late_confirmed_on`). It hides projections for one predicted cycle length, after which the prompt is shown again.
 - **Ghost Prompt:** The Dashboard prompt shown in the `GHOST` state, asking whether the period has started or is still late.
-- **Projected Day:** A calendar date whose phase or period information is an estimate rather than confirmed. Shown in lighter colours.
+- **Projected Day:** A calendar date whose phase or period information is an estimate rather than confirmed.
 - **Projected Cycle Day:** The 1-based cycle day within the projected cycle that contains today, on the hypothetical timeline calculated from the virtual pivot. It restarts at 1 with each projected cycle. Only calculated in the `GHOST` state, and kept separate from the actual cycle day.
 
 ## Demo

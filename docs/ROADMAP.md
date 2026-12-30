@@ -132,6 +132,7 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.
   - The Dashboard and Nutrition page choose the phase with the same helper (`src/utils/displayPhase.js`). The Nutrition page also shows loading errors. Covered by `NutritionPage.test.jsx` and `displayPhase.test.js` with mocked services.
 - [x] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.
+  - The lighter colours were removed on 2026-12-29 (`PROJECT_SPEC.md` Section 4).
   - One request per month grid (42 days). Navigation runs from the month of the first logged cycle to the month of the last projected period end. Covered by `CalendarPage.test.jsx` with mocked services. Checked in a browser on 2026-12-26 against the development database.
   - While a "still late" answer is in effect, show a note explaining that no estimates are shown (decided on 2026-12-25).
 - [x] Calendar: tap a date to log a period start (with "I am unsure about this date") or end, or add a calendar event; undo the latest start and clear the period end.

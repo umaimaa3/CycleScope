@@ -216,7 +216,7 @@ The calendar gets per-day information from `GET /api/calendar-days?from=â€¦&to=â
 | After today | Projected, from the projections above and the remaining days of the active cycle. Nothing is projected while a "still late" answer is in effect. |
 | Before the first logged cycle | Nothing. |
 
-- Projected days are shown with lighter colours, and projected period days with a lighter fill and a dashed outline. The legend explains the difference.
+- Past and future phases use the same colours, because every phase is calculated; only days outside the shown month are faded. Logged period days have a solid outline and projected ones a dashed outline, explained in the legend. Decided on 2026-12-29, replacing lighter colours for projected days.
 - Visitors can move between months, from the month of the first logged cycle (or `CycleData.lastPeriod` with no history) to the month of the last projected period end.
 - Tapping a date opens a panel with "Log period start", "Log period end", and the existing "Add a task" (which creates a calendar event). Period actions are offered only for today and past dates. A start must be after the latest cycle's start; an end must be on or after the active cycle's start. The backend enforces the same rules.
 - The Dashboard's "Log period" button opens the calendar with today selected.

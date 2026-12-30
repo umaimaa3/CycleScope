@@ -99,6 +99,18 @@ describe("CalendarPage", () => {
     expect(screen.getByTestId("day-2026-12-29").style.borderStyle).toBe("dashed");
   });
 
+  it("fades only the days outside the shown month, not future days", async () => {
+    renderCalendar();
+    const past = await screen.findByTestId("day-2026-12-01");
+    const future = screen.getByTestId("day-2026-12-29");
+
+    // Wait for the phases, which load after the grid
+    expect(await screen.findAllByText("Menstrual")).not.toHaveLength(0);
+    expect(future.style.background).toBe(past.style.background);
+    expect(future.style.opacity).toBe("1");
+    expect(screen.getByTestId("day-2026-11-29").style.opacity).toBe("0.45");
+  });
+
   it("shows calendar events on their date and in the panel", async () => {
     renderCalendar();
 

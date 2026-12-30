@@ -223,7 +223,7 @@ Extended and Ghost scenarios are covered by automated tests and used for documen
 - [x] Loading and error states are usable.
   - Every page shows a loading message and load errors; actions show their errors where they happen (page, `DayPanel`, and `GhostPrompt` tests).
 - [x] The frontend displays confirmed data and projections distinctly.
-  - Calendar: lighter colours and italic phase names for estimates, solid and dashed outlines for logged and estimated period days (`CalendarPage.test.jsx`). Dashboard and Nutrition: estimates are labelled.
+  - Calendar: the same phase colours for past and future days, fading only outside the shown month, and solid and dashed outlines for logged and estimated period days (`CalendarPage.test.jsx`). Dashboard and Nutrition: estimates are labelled.
 - [x] Cycle calculations are not duplicated in frontend components.
   - `src/utils/phaseUtils.js` was removed; the calendar, Dashboard, and `PhaseTimeline` use backend values only.
 - [x] Existing API consumers continue to work after changes.
@@ -372,7 +372,7 @@ Do not mark a test as passed if it was not run.
 - Milestone: Milestone 5 — Demo Scenarios and Session Lifecycle.
 - Expected behavior: The Milestone 5 decisions in `ARCHITECTURE.md` Section 4, and "today" from the visitor's time zone (Section 5).
 - Tests added or updated: Backend: new `VisitorTimeZoneIntegrationTest`, `ScenarioIntegrationTest`, and `SessionExpiryIntegrationTest`; `WorkspaceIsolationIntegrationTest` covers the reset endpoint and `Cache-Control: no-store`. Frontend: `apiClient.test.js` covers the time zone header and replacing an expired session; new `SessionExpiredNotice.test.jsx`.
-- Automated tests run: 2026-12-29, backend — 222 run, 0 failures, 0 errors, 0 skipped. `npm test` (from PowerShell) — 13 files, 72 tests, all passed.
+- Automated tests run: 2026-12-29, backend — 222 run, 0 failures, 0 errors, 0 skipped. `npm test` (from PowerShell) — 13 files, 73 tests, all passed.
 - Build result: Backend compiled as part of the test run. Frontend build passed. `npm run lint` reports no errors.
 - Manual checks performed: On 2026-12-29, V5 was applied to the development database after a backup (`cyclescope-2026-12-29-pre-v5.dump`); existing rows were unchanged. In headless Chrome, a new session opened on cycle day 12 with the scenario data, and reset restored a deleted event. Expiring a test session first caused an endless reload, because Chrome stored the 410 response and returned it for the new session. After API responses were sent with `no-store`, the tab started one new session, stayed on the same page, and showed the notice until it was dismissed. The clean-up job deleted only the expired session.
 - Known failures: None.
