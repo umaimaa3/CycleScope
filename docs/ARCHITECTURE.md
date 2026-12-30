@@ -102,7 +102,7 @@ Prediction state is derived on each request and is never stored. Anomaly flags a
 
 ## 4. Demo Sessions and Data Isolation
 
-**Status: partly implemented.** The backend creates sessions, requires the `X-Demo-Session` header, and scopes all visitor data (Milestone 4), and the frontend creates a session per tab and sends the header. New sessions start with the `REGULAR` scenario and can be reset (Milestone 5). Expiry is not implemented yet.
+**Status: partly implemented.** The backend creates sessions, requires the `X-Demo-Session` header, and scopes all visitor data (Milestone 4), and the frontend creates a session per tab and sends the header. New sessions start with the `REGULAR` scenario, can be reset, and expire (Milestone 5).
 
 ### Workspace scoping
 
@@ -129,8 +129,9 @@ Decided on 2026-12-29:
 - The default scenario has 6 completed cycles of 28, 29, 27, 30, 28, and 29 days, with period lengths of 5, 5, 4, 5, 6, and 5 days, and an active cycle that started 11 days before the session (cycle day 12). It also has calendar events and symptoms in every cycle, strongest on days 1 and 2 of a period and milder towards its end.
 - `Scenario` names the templates and `ScenarioRepository` copies one into a workspace with SQL. The templates are `scenario`, `scenario_cycle`, `scenario_symptom`, and `scenario_calendar_event` (V5). Once V5 is applied, changing the fictional data needs a new migration.
 - Reset is an endpoint (`POST /api/demo-sessions/reset`) that restores the starting data and keeps the same session. Its button is part of Milestone 8.
-- A session expires after 24 hours without activity: requests then return 410, and an hourly job deletes the session and its data.
-- When a tab's session has expired, the frontend starts a new session, reloads the page, and says so. It does not repeat a save that failed. This was moved from Milestone 8.
+- A session expires after 24 hours without activity: requests then return 410, and an hourly job (`ExpiredSessionCleanup`) deletes the session, and the database deletes its data with it. Activity is recorded at most every 5 minutes, so a session can expire up to 5 minutes early. This is the only write a read request can cause. The times are `cyclescope.session.*` properties.
+- When a tab's session has expired, the frontend starts a new session, reloads the page, and says so. It does not repeat a save that failed. This was moved from Milestone 8. If the new session is rejected within a minute, it shows the error instead of reloading again.
+- API responses are sent with `Cache-Control: no-store`. The same URL returns different data for each session, and Chrome would otherwise store a 410 and return it for the new session.
 - The workspace that holds the pre-V4 development rows is not exempt from expiry.
 
 ### Demo session lifecycle

@@ -197,7 +197,8 @@ Date-dependent tests use a fixed `Clock` rather than the system date.
   - All three on 2026-12-28 by `WorkspaceIsolationIntegrationTest`.
 - [x] Visitor changes never modify template data.
 - [x] Resetting a session restores the scenario's starting state.
-- [ ] Inactive sessions are deleted after the configured timeout, and active sessions are not.
+- [x] Inactive sessions are deleted after the configured timeout, and active sessions are not.
+  - `SessionExpiryIntegrationTest` (2026-12-29).
 - [ ] Per-session data limits are enforced.
 
 ### Scenarios
@@ -365,3 +366,14 @@ Do not mark a test as passed if it was not run.
 - Manual checks performed: On 2026-12-28, V4 was applied to the development database after a backup (`cyclescope-2026-12-28-pre-v4.dump`); all existing rows were unchanged. In headless Chrome against the real backend, each of two tabs created one session, a tab kept its session and its new task after a reload, and the task was not visible in the other tab. The check left four small test sessions in the development database.
 - Known failures: None.
 - Remaining limitations: A tab whose session no longer exists shows the backend's message but does not start a new session (Milestone 8). Sessions do not expire yet, and new sessions are empty (Milestone 5). Two simultaneous first saves of the cycle setup, or two simultaneous period starts, can make one request fail with 500 because of the new unique constraints. "Today" is the server's date, not the visitor's.
+
+### Record: Milestone 5 — Demo Scenarios and Session Lifecycle
+
+- Milestone: Milestone 5 — Demo Scenarios and Session Lifecycle.
+- Expected behavior: The Milestone 5 decisions in `ARCHITECTURE.md` Section 4, and "today" from the visitor's time zone (Section 5).
+- Tests added or updated: Backend: new `VisitorTimeZoneIntegrationTest`, `ScenarioIntegrationTest`, and `SessionExpiryIntegrationTest`; `WorkspaceIsolationIntegrationTest` covers the reset endpoint and `Cache-Control: no-store`. Frontend: `apiClient.test.js` covers the time zone header and replacing an expired session; new `SessionExpiredNotice.test.jsx`.
+- Automated tests run: 2026-12-29, backend — 222 run, 0 failures, 0 errors, 0 skipped. `npm test` (from PowerShell) — 13 files, 72 tests, all passed.
+- Build result: Backend compiled as part of the test run. Frontend build passed. `npm run lint` reports no errors.
+- Manual checks performed: On 2026-12-29, V5 was applied to the development database after a backup (`cyclescope-2026-12-29-pre-v5.dump`); existing rows were unchanged. In headless Chrome, a new session opened on cycle day 12 with the scenario data, and reset restored a deleted event. Expiring a test session first caused an endless reload, because Chrome stored the 410 response and returned it for the new session. After API responses were sent with `no-store`, the tab started one new session, stayed on the same page, and showed the notice until it was dismissed. The clean-up job deleted only the expired session.
+- Known failures: None.
+- Remaining limitations: Browser caching is not simulated by the automated tests, which check only the `no-store` header. There is no reset button yet (Milestone 8). Two simultaneous period starts or first setup saves can still make one request fail with 500.

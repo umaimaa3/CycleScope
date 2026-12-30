@@ -5,14 +5,24 @@
 // request fails. It also creates the tab's demo session when there is none yet,
 // and sends its token with every request.
 
+import { reloadPage } from "../utils/reloadPage";
+
 // Hardcoded for local development; configurable in Milestone 9
 export const API_BASE_URL = "http://localhost:8080";
 
 // Each browser tab has its own demo session. The token is not a login: it
 // only keeps visitors' fictional data apart
 export const SESSION_STORAGE_KEY = "cyclescope.demoSession";
+// Holds the time an expired session was replaced; SessionExpiredNotice reads it
+export const SESSION_EXPIRED_KEY = "cyclescope.sessionExpired";
 const SESSION_HEADER = "X-Demo-Session";
 const TIME_ZONE_HEADER = "X-Time-Zone";
+
+const SESSION_EXPIRED_STATUS = 410;
+
+// A second session cannot really expire this soon after the first, so it means
+// something is wrong, and reloading again could repeat forever
+const MIN_REPLACEMENT_INTERVAL_MS = 60_000;
 
 const NETWORK_ERROR_MESSAGE = "Could not reach the server. Please try again.";
 
@@ -95,18 +105,44 @@ async function getSessionToken() {
   return pendingSession;
 }
 
+// Forgets an expired session and reloads the page, which starts a new one and
+// loads its data. The failed request is not repeated, because it may refer to
+// records that no longer exist
+function replaceExpiredSession(expiredToken, error) {
+  // Another request may already have replaced the session
+  if (sessionStorage.getItem(SESSION_STORAGE_KEY) === expiredToken) {
+    const lastReplaced = Number(sessionStorage.getItem(SESSION_EXPIRED_KEY));
+
+    if (Date.now() - lastReplaced < MIN_REPLACEMENT_INTERVAL_MS) {
+      throw error;
+    }
+
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.setItem(SESSION_EXPIRED_KEY, String(Date.now()));
+    reloadPage();
+  }
+
+  // Never settles, so no error flashes up while the page reloads
+  return new Promise(() => {});
+}
+
 // Sends a request to the backend in this tab's demo session and returns the
 // parsed JSON body, or null when the response has no body
 export async function apiRequest(path, { method = "GET", body } = {}) {
-  const options = {
-    method,
-    headers: { [SESSION_HEADER]: await getSessionToken(), ...timeZoneHeader() },
-  };
+  const token = await getSessionToken();
+  const options = { method, headers: { [SESSION_HEADER]: token, ...timeZoneHeader() } };
 
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
 
-  return send(path, options);
+  try {
+    return await send(path, options);
+  } catch (error) {
+    if (error.status === SESSION_EXPIRED_STATUS) {
+      return replaceExpiredSession(token, error);
+    }
+    throw error;
+  }
 }

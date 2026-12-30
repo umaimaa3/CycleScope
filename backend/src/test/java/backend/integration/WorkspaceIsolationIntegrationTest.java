@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.convention.TestBean;
@@ -27,6 +28,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -147,7 +149,9 @@ class WorkspaceIsolationIntegrationTest {
         send(UUID.randomUUID().toString(), httpMethod, path, "{}")
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.detail").value(
-                        "This demo session has expired. Please start a new one."));
+                        "This demo session has expired. Please start a new one."))
+                // Chrome would otherwise reuse a stored 410 for the next session
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
     }
 
     @Test
@@ -160,6 +164,7 @@ class WorkspaceIsolationIntegrationTest {
                 .andExpect(status().isNotFound());
 
         get(owner, "/api/symptoms")
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].workspaceId").doesNotExist());

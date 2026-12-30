@@ -188,9 +188,10 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering f
 - [x] Seed the default regular-cycle scenario, including enough completed cycles for weighted statistics.
 - [x] Fill new demo sessions from the default scenario, and reset sessions.
   - `DemoSessionService` and `ScenarioRepository`; `ScenarioIntegrationTest`.
-- [ ] Expire inactive sessions.
-- [ ] Delete inactive sessions with a scheduled job.
-- [ ] Start a new session automatically when a tab's session has expired, and tell the visitor.
+- [x] Expire inactive sessions.
+- [x] Delete inactive sessions with a scheduled job.
+  - `ExpiredSessionCleanup`; both covered by `SessionExpiryIntegrationTest`.
+- [x] Start a new session automatically when a tab's session has expired, and tell the visitor.
 - [x] Seed Extended and Ghost scenarios for automated tests and documentation screenshots.
   - Decided: these are not exposed in the main demo UI for now.
 - [x] Test that every scenario produces the expected cycle day and prediction state for a fixed clock.
@@ -242,6 +243,7 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering f
 
 - [ ] Add a reset control.
 - [ ] Show that all data is fictional and that the demo is not medical advice.
+  - Design one compact approach for all such notes, including general phase information and estimates, instead of a disclaimer on each card.
 - [ ] Handle backend start-up delays and errors.
 
 ## Milestone 9 — Deployment and Release
