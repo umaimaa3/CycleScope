@@ -4,6 +4,7 @@ import backend.exception.InvalidRequestException;
 import backend.model.CycleData;
 import backend.repository.CycleRepository;
 import backend.workspace.CurrentWorkspace;
+import backend.workspace.VisitorClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,7 +46,7 @@ class CycleServiceTest {
                 ZoneOffset.UTC
         );
 
-        cycleService = new CycleService(cycleRepository, fixedClock, workspace());
+        cycleService = new CycleService(cycleRepository, new VisitorClock(fixedClock), workspace());
     }
 
     // The workspace every query in these tests must be limited to

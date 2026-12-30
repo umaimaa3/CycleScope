@@ -1,5 +1,7 @@
 package backend.integration;
 
+import backend.model.DemoSession;
+import backend.repository.DemoSessionRepository;
 import backend.workspace.WorkspaceInterceptor;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
@@ -10,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.convention.TestBean;
@@ -20,12 +23,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -48,12 +51,15 @@ class WorkspaceIsolationIntegrationTest {
 
     static Clock clock() {
         return Clock.fixed(
-                TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(),
-                ZoneId.systemDefault());
+                TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+                ZoneOffset.UTC);
     }
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private DemoSessionRepository demoSessionRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -62,14 +68,15 @@ class WorkspaceIsolationIntegrationTest {
     private String other;
 
     @BeforeEach
-    void createSessions() throws Exception {
+    void createSessions() {
         owner = createSession();
         other = createSession();
     }
 
-    private String createSession() throws Exception {
-        return read(mockMvc.perform(post("/api/demo-sessions"))
-                .andExpect(status().isCreated()), "$.token");
+    // Saved directly, so the workspaces start without scenario data
+    private String createSession() {
+        return demoSessionRepository.save(new DemoSession(UUID.randomUUID(), clock.instant()))
+                .getToken().toString();
     }
 
     private static <T> T read(ResultActions result, String path) throws Exception {
@@ -124,7 +131,8 @@ class WorkspaceIsolationIntegrationTest {
             "GET, /api/calendar-days?from=2026-06-01&to=2026-06-02",
             "GET, /api/symptoms", "POST, /api/symptoms", "DELETE, /api/symptoms/1",
             "GET, /api/calendar-events", "POST, /api/calendar-events",
-            "PUT, /api/calendar-events/1", "DELETE, /api/calendar-events/1"
+            "PUT, /api/calendar-events/1", "DELETE, /api/calendar-events/1",
+            "POST, /api/demo-sessions/reset"
     })
     void requestsWithoutAValidSessionAreRejected(String method, String path) throws Exception {
 
@@ -141,12 +149,9 @@ class WorkspaceIsolationIntegrationTest {
         send(UUID.randomUUID().toString(), httpMethod, path, "{}")
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.detail").value(
-                        "This demo session has expired. Please start a new one."));
-    }
-
-    @Test
-    void eachSessionGetsItsOwnToken() {
-        assertNotEquals(owner, other);
+                        "This demo session has expired. Please start a new one."))
+                // Chrome would otherwise reuse a stored 410 for the next session
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
     }
 
     @Test
@@ -159,6 +164,7 @@ class WorkspaceIsolationIntegrationTest {
                 .andExpect(status().isNotFound());
 
         get(owner, "/api/symptoms")
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].workspaceId").doesNotExist());

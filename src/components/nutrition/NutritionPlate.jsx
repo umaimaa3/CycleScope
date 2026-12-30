@@ -231,7 +231,7 @@ function NutritionPlate({phase}) {
 
     return(
         <div style={{marginTop: "2rem"}}>
-            <h3>Nutrition Reccomendations</h3>
+            <h3>Nutrition Recommendations</h3>
 
             <p style={{ textAlign: "center", fontSize: "14px" }}>
                  Hover to explore • Click to view recommendations

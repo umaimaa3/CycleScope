@@ -37,6 +37,8 @@ Verify the exact current dependencies, versions, project structure, and configur
 - **Isolated, temporary visitor changes.** Each visitor works in their own demo session. Changes in one session are never visible to another session and never alter the template data.
 - **Session storage.** The frontend keeps the demo session identifier in `sessionStorage`, so each browser tab has its own session and closing the tab abandons it. Abandoned sessions are deleted by the backend after a period of inactivity.
 - **Reset.** Visitors can reset their session to the original fictional starting state.
+- **Session expiry.** A session stops working after 24 hours without activity and is then deleted with its data (decided on 2026-12-29).
+- **Cycle setup.** Visitors can edit the cycle setup page; reset undoes it (decided on 2026-12-29).
 - **Coherent over time.** Date-dependent information (cycle dates, cycle day, phase, predictions, and daily planning) stays consistent with the current date. Starting data is defined relative to the date a session is created, not as fixed calendar dates, so it never needs to be manually updated.
 - **Default scenario.** The main demo uses a fictional person with a relatively regular cycle so visitors can easily explore the main features.
 - **Edge-case scenarios.** Separate fictional scenarios for Extended and Ghost cycles are used for automated tests and for screenshots in portfolio and project documentation. They are not part of the main demo experience for now.
@@ -97,7 +99,7 @@ Decided on 2026-12-23. In these rules:
 
 - **S** is the reference start date: the active cycle's confirmed start, or `CycleData.lastPeriod` when no cycle history exists. The same rules apply in both cases.
 - **P** is the predicted cycle length from `HistoricalStatisticsService`.
-- **d** is the number of days from S to today (the 0-based cycle-day index). Today comes from the injected `Clock`.
+- **d** is the number of days from S to today (the 0-based cycle-day index). Today is the visitor's local date (`VisitorClock`).
 - The **expected date** is S + P.
 - The **Ghost extension** is 15 days, a constant in `PredictionEngine`. It is a product rule, not a medical definition.
 
@@ -214,7 +216,7 @@ The calendar gets per-day information from `GET /api/calendar-days?from=â€¦&to=â
 | After today | Projected, from the projections above and the remaining days of the active cycle. Nothing is projected while a "still late" answer is in effect. |
 | Before the first logged cycle | Nothing. |
 
-- Projected days are shown with lighter colours, and projected period days with a lighter fill and a dashed outline. The legend explains the difference.
+- Past and future phases use the same colours, because every phase is calculated; only days outside the shown month are faded. Logged period days have a solid outline and projected ones a dashed outline, explained in the legend. Decided on 2026-12-29, replacing lighter colours for projected days.
 - Visitors can move between months, from the month of the first logged cycle (or `CycleData.lastPeriod` with no history) to the month of the last projected period end.
 - Tapping a date opens a panel with "Log period start", "Log period end", and the existing "Add a task" (which creates a calendar event). Period actions are offered only for today and past dates. A start must be after the latest cycle's start; an end must be on or after the active cycle's start. The backend enforces the same rules.
 - The Dashboard's "Log period" button opens the calendar with today selected.
@@ -272,6 +274,14 @@ Help users plan tasks across a week or month using practical constraints, their 
 - **Visitor control.** Visitors can change energy levels and tasks and regenerate the schedule.
 - **Explainable patterns, not ML.** Patterns are found with transparent rule- or statistics-based calculations over the user's own logged energy and symptoms, not machine learning.
 
+### Signals for expected energy (decided)
+
+Decided on 2026-12-29. In order of priority:
+
+1. The daily energy rating, the most direct signal.
+2. Logged symptoms, both negative and positive, which refine and explain it. Positive options are Focused, Motivated, Good mood, Calm, and Sociable. "High energy" is left out because the rating covers it. Positive logging also separates a good day from a day with nothing logged.
+3. General phase information, only as a fallback when there is not enough history for that part of the cycle, and always labelled as general.
+
 ### Potential inputs
 
 - Task name and description.
@@ -301,7 +311,11 @@ Only collect and use inputs that are justified by the feature requirements.
 
 The implementation is undecided. Begin by defining requirements and constraints. A rule-based or scoring-based approach may be sufficient. Consider optimization or constraint-satisfaction techniques only if the requirements justify them.
 
+Ideas to review when the milestone begins: a task type (focus, physical, social, or admin) that can be matched to logged symptoms; showing how much history an estimate is based on; and planning less on days with low expected energy.
+
 The current proposal, for review when the milestone begins:
+
+Use cycle days, not only phases, when looking for patterns. Symptoms and energy often change within a phase: for example, days 1 and 2 of a period can be much harder than its last days, and one average for the whole phase would be wrong for both. The demo scenario's symptoms follow this pattern as this fictional person's history, not as a general rule. Decided on 2026-12-29.
 
 1. Estimate expected energy for each upcoming day from the average logged energy and symptom intensity for the same cycle phase or cycle-day range in past cycles, requiring a minimum number of observations.
 2. Use a visitor's logged energy for a day in place of the estimate.
@@ -349,8 +363,7 @@ Maintain an explicit list of unresolved questions, including:
 - Energy rating scale.
 - Which symptom data should influence scheduling.
 - Whether `CalendarEvent` and `Task` should eventually be merged, or whether events should reduce available time.
-- Whether visitors can edit the fallback cycle configuration (the current `/setup` page) in the demo.
-- Demo session inactivity timeout and per-session data limits.
+- Per-session data limits.
 - Production hosting and deployment configuration, including whether the frontend and backend are served from the same origin.
 - Nutrition AI provider and generation strategy (deferred).
 - Nutrition knowledge schema (deferred).

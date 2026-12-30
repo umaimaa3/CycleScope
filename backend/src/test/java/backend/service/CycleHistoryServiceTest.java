@@ -7,6 +7,7 @@ import backend.model.CycleHistory;
 import backend.model.CycleStatus;
 import backend.repository.CycleHistoryRepository;
 import backend.workspace.CurrentWorkspace;
+import backend.workspace.VisitorClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,7 +60,7 @@ class CycleHistoryServiceTest {
         );
 
         cycleHistoryService = new CycleHistoryService(
-                cycleHistoryRepository, historicalStatisticsService, fixedClock, workspace());
+                cycleHistoryRepository, historicalStatisticsService, new VisitorClock(fixedClock), workspace());
     }
 
     // The workspace every query in these tests must be limited to

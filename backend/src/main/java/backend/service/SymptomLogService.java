@@ -6,9 +6,9 @@ import backend.exception.NotFoundException;
 import backend.model.SymptomLog;
 import backend.repository.SymptomLogRepository;
 import backend.workspace.CurrentWorkspace;
+import backend.workspace.VisitorClock;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -25,8 +25,8 @@ public class SymptomLogService {
     // Repository used to access SymptomLog records in the database
     private final SymptomLogRepository symptomLogRepository;
 
-    // Provides today's date for rejecting future symptom logs
-    private final Clock clock;
+    // Provides the visitor's date for rejecting future symptom logs
+    private final VisitorClock visitorClock;
 
     // Identifies the workspace all queries are limited to
     private final CurrentWorkspace currentWorkspace;
@@ -34,10 +34,10 @@ public class SymptomLogService {
     // Constructor injection provides the repository, clock, and workspace dependencies
     public SymptomLogService(
             SymptomLogRepository symptomLogRepository,
-            Clock clock,
+            VisitorClock visitorClock,
             CurrentWorkspace currentWorkspace) {
         this.symptomLogRepository = symptomLogRepository;
-        this.clock = clock;
+        this.visitorClock = visitorClock;
         this.currentWorkspace = currentWorkspace;
     }
 
@@ -54,7 +54,7 @@ public class SymptomLogService {
             throw new InvalidRequestException("logDate is required.");
         }
 
-        if (request.logDate().isAfter(LocalDate.now(clock))) {
+        if (request.logDate().isAfter(visitorClock.today())) {
             throw new InvalidRequestException("logDate cannot be in the future.");
         }
 

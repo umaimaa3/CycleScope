@@ -22,20 +22,19 @@ import {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-// Confirmed phases use full colours; projected phases use lighter ones
+// Past and future days use the same colours, because every phase is calculated.
+// Only days outside the shown month are faded
 const PHASE_COLORS = {
-  Menstrual: { confirmed: "#fcd5ce", projected: "#fdeeeb" },
-  Follicular: { confirmed: "#d0f4de", projected: "#ecfbf2" },
-  Ovulation: { confirmed: "#fff3b0", projected: "#fffadf" },
-  Luteal: { confirmed: "#e4c1f9", projected: "#f4e6fc" },
+  Menstrual: "#fcd5ce",
+  Follicular: "#d0f4de",
+  Ovulation: "#fff3b0",
+  Luteal: "#e4c1f9",
 };
 
 const PERIOD_BORDER = "#e11d48";
 
-function phaseColor(phase, projected) {
-  const colors = PHASE_COLORS[phase];
-  if (!colors) return "#f1f5f9";
-  return projected ? colors.projected : colors.confirmed;
+function phaseColor(phase) {
+  return PHASE_COLORS[phase] ?? "#f1f5f9";
 }
 
 // A solid outline marks a confirmed period day, a dashed one an estimated period day
@@ -259,7 +258,7 @@ function CalendarPage() {
                     borderRadius: "8px",
                     textAlign: "left",
                     minHeight: "70px",
-                    background: phaseColor(day?.phase, day?.phaseProjected),
+                    background: phaseColor(day?.phase),
                     border: periodOutline(day),
                     boxShadow: selectedDate === date ? "0 0 0 2px rgba(0, 0, 0, 0.55)" : "none",
                     opacity: inMonth ? 1 : 0.45,
@@ -269,7 +268,7 @@ function CalendarPage() {
                   {date === today && <span style={{ fontSize: "0.7rem" }}> Today</span>}
 
                   {day?.phase && (
-                    <div style={{ fontSize: "0.75rem", fontStyle: day.phaseProjected ? "italic" : "normal" }}>
+                    <div style={{ fontSize: "0.75rem" }}>
                       {day.phase}
                     </div>
                   )}
@@ -324,7 +323,6 @@ function CalendarPage() {
             <span style={{ display: "inline-block", width: "14px", height: "14px", border: `2px dashed ${PERIOD_BORDER}`, borderRadius: "3px", verticalAlign: "middle" }} />{" "}
             Estimated period day
           </span>
-          <span>Lighter colours and <em>italic</em> phase names are estimates</span>
           <span><strong>Late</strong>: after the expected period date</span>
         </div>
 
@@ -332,10 +330,10 @@ function CalendarPage() {
           {Object.entries(phaseInfo).map(([phase, info]) => (
             <div
               key={phase}
-              style={{ padding: "1rem", borderRadius: "12px", background: "white", border: `3px solid ${phaseColor(phase, false)}` }}
+              style={{ padding: "1rem", borderRadius: "12px", background: "white", border: `3px solid ${phaseColor(phase)}` }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "12px", height: "12px", borderRadius: "50%", background: phaseColor(phase, false) }} />
+                <div style={{ width: "12px", height: "12px", borderRadius: "50%", background: phaseColor(phase) }} />
                 <strong>{phase}</strong>
               </div>
               <p style={{ marginTop: "0.5rem", fontSize: "0.9rem" }}>{info.message}</p>

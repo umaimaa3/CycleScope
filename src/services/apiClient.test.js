@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { API_BASE_URL, ApiError, SESSION_STORAGE_KEY, apiRequest } from "./apiClient";
+import { reloadPage } from "../utils/reloadPage";
+import {
+  API_BASE_URL,
+  ApiError,
+  SESSION_EXPIRED_KEY,
+  SESSION_STORAGE_KEY,
+  apiRequest,
+} from "./apiClient";
+
+vi.mock("../utils/reloadPage", () => ({ reloadPage: vi.fn() }));
 
 // Builds a fetch Response with an optional JSON or text body
 function response(status, body, contentType = "application/json") {
@@ -18,7 +27,14 @@ function mockFetch(result) {
   return fetchMock;
 }
 
+beforeEach(() => {
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+    .mockReturnValue({ timeZone: "Asia/Tokyo" });
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
+  reloadPage.mockClear();
   vi.unstubAllGlobals();
   sessionStorage.clear();
 });
@@ -36,7 +52,7 @@ describe("apiRequest", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(`${API_BASE_URL}/api/prediction`, {
       method: "GET",
-      headers: { "X-Demo-Session": "stored-token" },
+      headers: { "X-Demo-Session": "stored-token", "X-Time-Zone": "Asia/Tokyo" },
     });
   });
 
@@ -50,7 +66,7 @@ describe("apiRequest", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(`${API_BASE_URL}/api/cycle-history/start`, {
       method: "POST",
-      headers: { "X-Demo-Session": "stored-token", "Content-Type": "application/json" },
+      headers: { "X-Demo-Session": "stored-token", "X-Time-Zone": "Asia/Tokyo", "Content-Type": "application/json" },
       body: '{"actualStartDate":"2026-12-25"}',
     });
   });
@@ -121,10 +137,10 @@ describe("demo session", () => {
     await apiRequest("/api/prediction");
 
     expect(fetchMock.mock.calls).toEqual([
-      [SESSION_URL, { method: "POST" }],
+      [SESSION_URL, { method: "POST", headers: { "X-Time-Zone": "Asia/Tokyo" } }],
       [`${API_BASE_URL}/api/prediction`, {
         method: "GET",
-        headers: { "X-Demo-Session": "new-token-1" },
+        headers: { "X-Demo-Session": "new-token-1", "X-Time-Zone": "Asia/Tokyo" },
       }],
     ]);
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe("new-token-1");
@@ -149,6 +165,37 @@ describe("demo session", () => {
       const [[, options]] = callsTo(fetchMock, `${API_BASE_URL}${path}`);
       expect(options.headers["X-Demo-Session"]).toBe("new-token-1");
     }
+  });
+
+  it("replaces an expired session once and reloads without repeating the requests", async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, "expired-token");
+    const fetchMock = vi.fn(async () => response(410, { detail: "Expired." }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const settled = vi.fn();
+    apiRequest("/api/prediction").then(settled, settled);
+    apiRequest("/api/symptoms", { method: "POST", body: {} }).then(settled, settled);
+
+    await vi.waitFor(() => expect(reloadPage).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(settled).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+    expect(Number(sessionStorage.getItem(SESSION_EXPIRED_KEY))).toBeGreaterThan(0);
+  });
+
+  it("does not keep reloading when the new session is rejected too", async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, "new-token");
+    sessionStorage.setItem(SESSION_EXPIRED_KEY, String(Date.now() - 1000));
+    mockFetch(response(410, { detail: "This demo session has expired." }));
+
+    const error = await apiRequest("/api/prediction").catch((e) => e);
+
+    expect(error.message).toBe("This demo session has expired.");
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe("new-token");
   });
 
   it("reports a failed creation and tries again on the next request", async () => {

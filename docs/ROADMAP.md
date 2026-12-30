@@ -132,6 +132,7 @@ The roadmap targets the public portfolio demo described in `PROJECT_SPEC.md` Sec
 - [x] Nutrition: use the projected phase in `GHOST`, labelled as an estimate.
   - The Dashboard and Nutrition page choose the phase with the same helper (`src/utils/displayPhase.js`). The Nutrition page also shows loading errors. Covered by `NutritionPage.test.jsx` and `displayPhase.test.js` with mocked services.
 - [x] Calendar: use `GET /api/calendar-days`, add month navigation, and show projected days with lighter colours and dashed period outlines; remove `src/utils/phaseUtils.js`.
+  - The lighter colours were removed on 2026-12-29 (`PROJECT_SPEC.md` Section 4).
   - One request per month grid (42 days). Navigation runs from the month of the first logged cycle to the month of the last projected period end. Covered by `CalendarPage.test.jsx` with mocked services. Checked in a browser on 2026-12-26 against the development database.
   - While a "still late" answer is in effect, show a note explaining that no estimates are shown (decided on 2026-12-25).
 - [x] Calendar: tap a date to log a period start (with "I am unsure about this date") or end, or add a calendar event; undo the latest start and clear the period end.
@@ -180,13 +181,21 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-28). Basic sessio
 
 ## Milestone 5 — Demo Scenarios and Session Lifecycle
 
-- [ ] Define the fictional scenario template data model using day offsets.
-- [ ] Seed the default regular-cycle scenario, including enough completed cycles for weighted statistics.
-- [ ] Fill new demo sessions from the default scenario, and reset and expire sessions.
-- [ ] Delete inactive sessions with a scheduled job.
-- [ ] Seed Extended and Ghost scenarios for automated tests and documentation screenshots.
+Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering from an expired session was moved here from Milestone 8.
+
+- [x] Use the visitor's time zone for "today".
+  - `VisitorClock` and the `X-Time-Zone` header; `VisitorTimeZoneIntegrationTest`.
+- [x] Define the fictional scenario template data model using day offsets.
+- [x] Seed the default regular-cycle scenario, including enough completed cycles for weighted statistics.
+- [x] Fill new demo sessions from the default scenario, and reset sessions.
+  - `DemoSessionService` and `ScenarioRepository`; `ScenarioIntegrationTest`.
+- [x] Expire inactive sessions.
+- [x] Delete inactive sessions with a scheduled job.
+  - `ExpiredSessionCleanup`; both covered by `SessionExpiryIntegrationTest`.
+- [x] Start a new session automatically when a tab's session has expired, and tell the visitor.
+- [x] Seed Extended and Ghost scenarios for automated tests and documentation screenshots.
   - Decided: these are not exposed in the main demo UI for now.
-- [ ] Test that every scenario produces the expected cycle day and prediction state for a fixed clock.
+- [x] Test that every scenario produces the expected cycle day and prediction state for a fixed clock.
 
 ## Milestone 6 — Symptoms, Daily Energy, and Patterns
 
@@ -194,12 +203,15 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-28). Basic sessio
 - [ ] Define any missing symptom data structures.
 - [ ] Add daily energy logging (one rating per day).
   - Rating scale not finalized; 1–5 proposed.
+- [ ] Add positive symptom options alongside the existing ones (`PROJECT_SPEC.md` Section 6).
 - [ ] Associate recorded symptoms and energy with dates and relevant cycle context.
 - [ ] Create historical aggregation logic.
+  - Group by cycle day, not only by phase (`PROJECT_SPEC.md` Section 6).
 - [ ] Display useful symptom and cycle trends.
 - [ ] Handle incomplete data and uncertain phase assignments.
 - [ ] Avoid presenting correlations as proof of causation.
-- [ ] Include fictional symptom and energy history in the demo scenario.
+- [ ] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
+  - Negative symptoms were added in Milestone 5.
 - [ ] Test analytics against known sample data.
 
 ## Milestone 7 — Task Planner
@@ -212,6 +224,7 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-28). Basic sessio
 - [ ] Define user availability and schedule horizon.
 - [ ] Decide how daily energy and availability feed into scheduling.
 - [ ] Decide which cycle and symptom signals are useful.
+  - The order of priority is decided (`PROJECT_SPEC.md` Section 6).
 - [ ] Compare simple rule/scoring approaches with alternatives.
 - [ ] Design the planner UI.
 
@@ -231,7 +244,8 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-28). Basic sessio
 
 - [ ] Add a reset control.
 - [ ] Show that all data is fictional and that the demo is not medical advice.
-- [ ] Handle expired sessions, backend start-up delays, and errors.
+  - Design one compact approach for all such notes, including general phase information and estimates, instead of a disclaimer on each card.
+- [ ] Handle backend start-up delays and errors.
 
 ## Milestone 9 — Deployment and Release
 

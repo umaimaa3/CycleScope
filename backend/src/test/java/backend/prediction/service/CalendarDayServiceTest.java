@@ -8,6 +8,7 @@ import backend.prediction.dto.CalendarDayDTO;
 import backend.service.CycleHistoryService;
 import backend.service.CycleService;
 import backend.service.HistoricalStatisticsService;
+import backend.workspace.VisitorClock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -54,9 +55,9 @@ class CalendarDayServiceTest {
         );
 
         PredictionService predictionService = new PredictionService(
-                cycleService, cycleHistoryService, historicalStatisticsService, fixedClock);
+                cycleService, cycleHistoryService, historicalStatisticsService, new VisitorClock(fixedClock));
 
-        return new CalendarDayService(cycleHistoryService, predictionService, fixedClock);
+        return new CalendarDayService(cycleHistoryService, predictionService, new VisitorClock(fixedClock));
     }
 
     // Predicted lengths 28 and 5; the setup date is used only without history
@@ -256,9 +257,9 @@ class CalendarDayServiceTest {
 
         Clock fixedClock = Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
         PredictionService predictionService = new PredictionService(
-                cycleService, cycleHistoryService, historicalStatisticsService, fixedClock);
+                cycleService, cycleHistoryService, historicalStatisticsService, new VisitorClock(fixedClock));
         CalendarDayService service =
-                new CalendarDayService(cycleHistoryService, predictionService, fixedClock);
+                new CalendarDayService(cycleHistoryService, predictionService, new VisitorClock(fixedClock));
 
         assertEquals(2, predictionService.generateNextPrediction().getProjectedCycleDay());
 
@@ -348,9 +349,9 @@ class CalendarDayServiceTest {
 
         Clock fixedClock = Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
         PredictionService predictionService = new PredictionService(
-                cycleService, cycleHistoryService, historicalStatisticsService, fixedClock);
+                cycleService, cycleHistoryService, historicalStatisticsService, new VisitorClock(fixedClock));
         CalendarDayService service =
-                new CalendarDayService(cycleHistoryService, predictionService, fixedClock);
+                new CalendarDayService(cycleHistoryService, predictionService, new VisitorClock(fixedClock));
 
         CalendarDayDTO today = on(service.getCalendarDays(start, TODAY.plusDays(26)), TODAY);
 

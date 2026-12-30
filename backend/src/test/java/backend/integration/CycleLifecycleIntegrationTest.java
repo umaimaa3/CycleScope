@@ -24,7 +24,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -57,8 +57,8 @@ class CycleLifecycleIntegrationTest {
 
     static Clock clock() {
         return Clock.fixed(
-                TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(),
-                ZoneId.systemDefault());
+                TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+                ZoneOffset.UTC);
     }
 
     @Autowired
