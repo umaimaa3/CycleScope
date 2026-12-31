@@ -16,6 +16,10 @@ export function useDailyLogs() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
+  // Increases with every saved change, so a page can reload what depends on the logs
+  const [changeCount, setChangeCount] = useState(0);
+  const recordChange = () => setChangeCount((count) => count + 1);
+
   useEffect(() => {
     async function loadLogs() {
       try {
@@ -41,21 +45,25 @@ export function useDailyLogs() {
   async function saveEnergy(date, rating) {
     const saved = await saveEnergyLog(date, rating);
     setEnergyLogs((current) => [...current.filter((log) => log.logDate !== date), saved]);
+    recordChange();
   }
 
   async function removeEnergy(date) {
     await deleteEnergyLog(date);
     setEnergyLogs((current) => current.filter((log) => log.logDate !== date));
+    recordChange();
   }
 
   async function addSymptom(date, symptom, intensity) {
     const saved = await addSymptomLog(date, symptom, intensity);
     setSymptomLogs((current) => [...current, saved]);
+    recordChange();
   }
 
   async function removeSymptom(id) {
     await deleteSymptomLog(id);
     setSymptomLogs((current) => current.filter((log) => log.id !== id));
+    recordChange();
   }
 
   return {
@@ -64,6 +72,7 @@ export function useDailyLogs() {
     symptomLogs,
     loading,
     loadError,
+    changeCount,
     saveEnergy,
     removeEnergy,
     addSymptom,

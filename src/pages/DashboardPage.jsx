@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import PhaseTimeline from "../components/PhaseTimeline";
 import GhostPrompt from "../components/GhostPrompt";
 import NutritionPlate from "../components/nutrition/NutritionPlate";
-import { phaseInfo } from "../data/phaseInfo";
 import { Link } from "react-router-dom";
 import { getPrediction } from "../services/predictionService";
+import { getPatterns } from "../services/patternService";
 import { toIsoDate } from "../utils/dateUtils";
 import { describeCycle } from "../utils/displayPhase";
 import DailyLog from "../components/DailyLog";
+import EnergyCurve from "../components/EnergyCurve";
+import FeelingSummary from "../components/FeelingSummary";
 import { useDailyLogs } from "../hooks/useDailyLogs";
 
 // Formats a backend "YYYY-MM-DD" date as MM/DD/YYYY
@@ -51,6 +53,11 @@ function DashboardPage() {
   const [reloadCount, setReloadCount] = useState(0);
 
   const dailyLogs = useDailyLogs();
+  const { changeCount } = dailyLogs;
+
+  const [patterns, setPatterns] = useState(null);
+  const [patternsLoading, setPatternsLoading] = useState(true);
+  const [patternsError, setPatternsError] = useState(null);
 
   useEffect(() => {
     async function loadData() {
@@ -64,6 +71,31 @@ function DashboardPage() {
     }
     loadData();
   }, [reloadCount]);
+
+  // Reloaded after a period, energy, or symptom change. Loaded separately, so
+  // the rest of the page works without patterns
+  useEffect(() => {
+    let outdated = false;
+
+    async function loadPatterns() {
+      try {
+        const loaded = await getPatterns();
+        if (outdated) return;
+        setPatterns(loaded);
+        setPatternsError(null);
+      } catch (error) {
+        if (!outdated) setPatternsError(error.message);
+      } finally {
+        if (!outdated) setPatternsLoading(false);
+      }
+    }
+    loadPatterns();
+
+    // Ignore a slower, older response
+    return () => {
+      outdated = true;
+    };
+  }, [reloadCount, changeCount]);
 
   if (loading) {
     return <p style={{ padding: "2rem" }}>Loading cycle data...</p>;
@@ -81,8 +113,6 @@ function DashboardPage() {
   const todayKey = toIsoDate(new Date());
 
   const cycle = describeCycle(prediction);
-
-  const currentPhaseInfo = phaseInfo[cycle.phase];
 
   return (
     <div style={{ 
@@ -174,13 +204,15 @@ function DashboardPage() {
             </>
           )}
 
-          <h3 style={{ marginTop: "1rem" }}>How you might feel today</h3>
-          <ul>
-            {currentPhaseInfo.symptoms.map((symptom, index) => (
-              <li key={index}>{symptom}</li>
-            ))}
-          </ul>
-          <p>{currentPhaseInfo.message}</p>
+          {patternsError && <p role="alert">Could not load your pattern: {patternsError}</p>}
+
+          {patternsLoading ? (
+            <p>Loading your pattern...</p>
+          ) : (
+            <FeelingSummary patterns={patterns} phase={cycle.phase} cycleDay={cycle.cycleDay} />
+          )}
+
+          {patterns && <EnergyCurve patterns={patterns} cycleDay={cycle.cycleDay} />}
 
           <PhaseTimeline
             cycleDay={cycle.cycleDay}

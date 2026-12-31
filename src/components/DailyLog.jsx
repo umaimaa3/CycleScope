@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { ENERGY_LABELS } from "../data/energyLabels";
 
-const ENERGY_LABELS = ["Very low", "Low", "Medium", "High", "Very high"];
 const LEVELS = [1, 2, 3, 4, 5];
 
 const headingStyle = { margin: "1rem 0 0.5rem", fontSize: "1rem" };

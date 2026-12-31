@@ -215,7 +215,8 @@ Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
 - [x] Find energy and symptom patterns by cycle day.
   - `PatternEngine`, and `GET /api/patterns` for the Dashboard and the Insights page.
 - [x] Test the patterns with made-up people: hard days 1–2, hard days 3–5, a mid-cycle low, no pattern, and too little data.
-- [ ] Show the energy curve and the person's own pattern on the Dashboard, with general information as the fallback.
+- [x] Show the energy curve and the person's own pattern on the Dashboard, with general information as the fallback.
+  - `EnergyCurve` and `FeelingSummary`. The patterns reload after energy, a symptom, or an answer to the Ghost prompt is logged on the Dashboard. Checked in Chrome on 2026-12-30.
 - [ ] Add the Insights page.
 - [ ] Avoid presenting correlations as proof of causation.
 
