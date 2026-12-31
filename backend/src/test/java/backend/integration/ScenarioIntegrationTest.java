@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -228,6 +229,31 @@ class ScenarioIntegrationTest {
 
         // Some days are missing on purpose
         assertEquals(159, dates.size());
+    }
+
+    // The patterns the fictional data was written to show
+    @Test
+    void newSessionShowsItsEnergyAndSymptomPatterns() throws Exception {
+
+        String patterns = body(createSession("UTC"), "/api/patterns");
+
+        assertEquals("PATTERN", JsonPath.read(patterns, "$.energyStatus"));
+        assertEquals(6, JsonPath.<Integer>read(patterns, "$.completedCycles"));
+        assertEquals(29, JsonPath.<Integer>read(patterns, "$.energyDays.length()"));
+        assertEquals(
+                List.of("LOW 1-3", "HIGH 9-17", "LOW 25-29"),
+                describe(patterns, "$.energyStretches[*]", "level"));
+        assertEquals(
+                List.of("Cramps 1-3", "Fatigue 1-4", "Focused 9-10", "Motivated 10-11",
+                        "Sociable 14-15", "Cravings 27-28", "Bloating 28-29"),
+                describe(patterns, "$.symptomPatterns[*]", "symptom"));
+    }
+
+    private static List<String> describe(String json, String path, String name) {
+        List<Map<String, Object>> found = JsonPath.read(json, path);
+        return found.stream()
+                .map(item -> item.get(name) + " " + item.get("fromDay") + "-" + item.get("toDay"))
+                .toList();
     }
 
     private void changeEverything(String token) throws Exception {

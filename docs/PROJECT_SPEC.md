@@ -341,13 +341,15 @@ Decided on 2026-12-30:
 Decided on 2026-12-30. Cycle days are not put into fixed groups, because people differ; the app finds each person's own stretches. All calculations are in the backend, in a pure class like `PredictionEngine`.
 
 1. **Cycles used:** the active cycle and the 6 most recent completed, non-anomalous cycles.
-2. **Lining up cycles of different lengths:** days up to ovulation are counted from the cycle's start, and later days are counted back from the next period. Days with no equivalent in the predicted cycle length are left out.
+2. **Lining up cycles of different lengths:** days up to ovulation are counted from the cycle's start, and later days are counted back from the next period. Days with no equivalent in the predicted cycle length are left out. The active cycle is assumed to have the predicted length. While its period is late, only its days up to ovulation are used, because the next period to count back from is unknown.
 3. **Estimate per cycle day:** the weighted average of the entries for that day (weight 1) and the days before and after it (weight ½). A day needs entries from at least 3 cycles.
 4. **Comparison:** each day's estimate is compared with the person's own average, which is the average of the daily estimates.
 5. **Stretch:** at least 2 consecutive days on the same side of the average, where each differs by at least 0.5 and by at least 2.5 times its standard error, and at least two thirds of the cycles with entries in the stretch agree. The stretch then extends over neighbouring days on the same side that differ by at least 0.5, so one borderline day does not split it.
 6. **Symptoms:** a symptom's usual days are at least 2 consecutive cycle days on which it was logged in at least 3 cycles and in at least half of the cycles that have any entry (energy or a symptom) on that day. A day with nothing logged is unknown, not symptom-free.
 
 The standard-error condition was added after a simulation (6 cycles, 85% of days logged, 400 made-up people). Without it, a pattern was reported for 18% of people who had none, and for 56% with only 3 cycles. With it, this fell to 2% and 4%. Clear patterns were still found for 86–99% of people with 6 cycles, but only for 45–64% with 3, so a missing pattern early on does not mean that there is none. For symptoms, a similar simulation gave false patterns for 0–1% of people. With 6 cycles, it found strong patterns for 89% of people and milder ones for 53–68%; with 3 cycles, at most 15%. Allowing single days, or counting neighbouring days, gave far more false patterns.
+
+The finished code was measured in the same way with 300 made-up people: energy patterns were falsely reported for 3% (6 cycles) and 4% (3 cycles) of people, and clear low days were found for 87–100% with 6 cycles and 47–76% with 3. `PatternEngineTest` repeats the 6-cycle checks and the false-pattern checks.
 
 ### What is shown (decided)
 

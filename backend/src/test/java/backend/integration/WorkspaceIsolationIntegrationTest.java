@@ -127,7 +127,7 @@ class WorkspaceIsolationIntegrationTest {
             "POST, /api/cycle-history/start", "POST, /api/cycle-history/1/end",
             "POST, /api/cycle-history/1/still-late",
             "DELETE, /api/cycle-history/1", "DELETE, /api/cycle-history/1/end",
-            "GET, /api/prediction",
+            "GET, /api/prediction", "GET, /api/patterns",
             "GET, /api/calendar-days?from=2026-06-01&to=2026-06-02",
             "GET, /api/symptoms", "GET, /api/symptoms/options", "POST, /api/symptoms", "DELETE, /api/symptoms/1",
             "GET, /api/calendar-events", "POST, /api/calendar-events",
@@ -174,6 +174,18 @@ class WorkspaceIsolationIntegrationTest {
         // The owner can still delete it
         send(owner, HttpMethod.DELETE, "/api/symptoms/" + id, null).andExpect(status().isOk());
         get(owner, "/api/symptoms").andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void patternsUseOnlyTheSessionsOwnLogs() throws Exception {
+
+        logStart(owner, TODAY.minusDays(10));
+        logStart(other, TODAY.minusDays(10));
+        send(owner, HttpMethod.PUT, "/api/energy-logs/" + TODAY, "{\"rating\": 2}")
+                .andExpect(status().isOk());
+
+        get(owner, "/api/patterns").andExpect(jsonPath("$.energyEntries.length()").value(1));
+        get(other, "/api/patterns").andExpect(jsonPath("$.energyEntries.length()").value(0));
     }
 
     @Test

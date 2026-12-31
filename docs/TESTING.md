@@ -260,9 +260,9 @@ Deferred; see `ROADMAP.md`.
 
 - [x] Symptoms are associated with the correct recorded dates.
 - [x] At most one energy rating is stored per day.
-- [ ] Incomplete history is handled.
-- [ ] Aggregations match known sample data.
-- [ ] Missing data does not produce misleading results.
+- [x] Incomplete history is handled.
+- [x] Aggregations match known sample data.
+- [x] Missing data does not produce misleading results.
 - [ ] Trends are described as associations rather than proven causes.
 - [ ] Only relevant user-authorized data is used.
 

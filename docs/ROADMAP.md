@@ -212,8 +212,9 @@ Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
   - Negative symptoms were added in Milestone 5.
 - [x] Log energy and symptoms on the Dashboard and in the calendar's day panel.
   - Both use the `DailyLog` component and the `useDailyLogs` hook. The calendar offers it for today and past dates. Checked in Chrome against the real backend on 2026-12-30.
-- [ ] Find energy and symptom patterns by cycle day.
-- [ ] Test the patterns with made-up people: hard days 1–2, hard days 3–5, a mid-cycle low, no pattern, and too little data.
+- [x] Find energy and symptom patterns by cycle day.
+  - `PatternEngine`, and `GET /api/patterns` for the Dashboard and the Insights page.
+- [x] Test the patterns with made-up people: hard days 1–2, hard days 3–5, a mid-cycle low, no pattern, and too little data.
 - [ ] Show the energy curve and the person's own pattern on the Dashboard, with general information as the fallback.
 - [ ] Add the Insights page.
 - [ ] Avoid presenting correlations as proof of causation.
