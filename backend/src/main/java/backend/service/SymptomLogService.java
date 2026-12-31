@@ -4,6 +4,7 @@ import backend.dto.SymptomLogRequest;
 import backend.exception.InvalidRequestException;
 import backend.exception.NotFoundException;
 import backend.model.SymptomLog;
+import backend.model.SymptomOption;
 import backend.repository.SymptomLogRepository;
 import backend.workspace.CurrentWorkspace;
 import backend.workspace.VisitorClock;
@@ -15,9 +16,6 @@ import java.util.List;
 // Service layer responsible for managing symptom records
 @Service
 public class SymptomLogService {
-
-    // Matches the length of the symptom database column
-    private static final int MAX_SYMPTOM_LENGTH = 255;
 
     private static final int MIN_INTENSITY = 1;
     private static final int MAX_INTENSITY = 5;
@@ -47,7 +45,7 @@ public class SymptomLogService {
     }
 
     // Rejects symptom logs with a missing or future date, a missing or
-    // overly long symptom name, or an intensity outside the 1–5 scale
+    // unlisted symptom, or an intensity outside the 1–5 scale
     private void validateSymptomLog(SymptomLogRequest request) {
 
         if (request.logDate() == null) {
@@ -62,9 +60,8 @@ public class SymptomLogService {
             throw new InvalidRequestException("symptom is required.");
         }
 
-        if (request.symptom().length() > MAX_SYMPTOM_LENGTH) {
-            throw new InvalidRequestException(
-                    "symptom must be at most " + MAX_SYMPTOM_LENGTH + " characters.");
+        if (!SymptomOption.isKnown(request.symptom())) {
+            throw new InvalidRequestException("symptom must be one of the listed options.");
         }
 
         Integer intensity = request.intensity();

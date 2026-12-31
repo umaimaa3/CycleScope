@@ -24,6 +24,17 @@ vi.mock("../services/calendarService", () => ({
   updateCalendarEvent: vi.fn(),
   deleteCalendarEvent: vi.fn(),
 }));
+vi.mock("../services/energyLogService", () => ({
+  getEnergyLogs: vi.fn(() => Promise.resolve([{ logDate: "2026-12-26", rating: 2 }])),
+  saveEnergyLog: vi.fn(),
+  deleteEnergyLog: vi.fn(),
+}));
+vi.mock("../services/symptomLogService", () => ({
+  getSymptomOptions: vi.fn(() => Promise.resolve([])),
+  getSymptomLogs: vi.fn(() => Promise.resolve([])),
+  addSymptomLog: vi.fn(),
+  deleteSymptomLog: vi.fn(),
+}));
 
 const activeCycle = { id: 1, actualStartDate: "2026-12-01", actualEndDate: null };
 
@@ -82,6 +93,12 @@ function renderCalendar(path = "/calendar") {
 }
 
 describe("CalendarPage", () => {
+  it("shows the selected date's energy rating", async () => {
+    renderCalendar();
+
+    expect(await screen.findByRole("button", { name: "2 Low" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("requests the six-week grid for the current month", async () => {
     renderCalendar();
 

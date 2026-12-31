@@ -199,20 +199,28 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering f
 
 ## Milestone 6 — Symptoms, Daily Energy, and Patterns
 
-- [ ] Audit existing symptom tracking.
-- [ ] Define any missing symptom data structures.
-- [ ] Add daily energy logging (one rating per day).
-  - Rating scale not finalized; 1–5 proposed.
-- [ ] Add positive symptom options alongside the existing ones (`PROJECT_SPEC.md` Section 6).
-- [ ] Associate recorded symptoms and energy with dates and relevant cycle context.
-- [ ] Create historical aggregation logic.
-  - Group by cycle day, not only by phase (`PROJECT_SPEC.md` Section 6).
-- [ ] Display useful symptom and cycle trends.
-- [ ] Handle incomplete data and uncertain phase assignments.
-- [ ] Avoid presenting correlations as proof of causation.
-- [ ] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
+Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
+
+- [x] Audit existing symptom tracking.
+  - Symptoms are logged on the Dashboard for today only. The backend accepts any text up to 255 characters as a symptom.
+- [x] Stop a logged period end from being replaced by accident, and limit periods to 15 days.
+- [x] Accept only listed symptoms, including the positive options, in the backend.
+  - `SymptomOption`, and `GET /api/symptoms/options` for the frontend.
+- [x] Add daily energy logging in the backend.
+  - `GET /api/energy-logs`, and `PUT` and `DELETE /api/energy-logs/{date}` (V6).
+- [x] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
   - Negative symptoms were added in Milestone 5.
-- [ ] Test analytics against known sample data.
+- [x] Log energy and symptoms on the Dashboard and in the calendar's day panel.
+  - Both use the `DailyLog` component and the `useDailyLogs` hook. The calendar offers it for today and past dates. Checked in Chrome against the real backend on 2026-12-30.
+- [x] Find energy and symptom patterns by cycle day.
+  - `PatternEngine`, and `GET /api/patterns` for the Dashboard and the Insights page.
+- [x] Test the patterns with made-up people: hard days 1–2, hard days 3–5, a mid-cycle low, no pattern, and too little data.
+- [x] Show the energy curve and the person's own pattern on the Dashboard, with general information as the fallback.
+  - `EnergyCurve` and `FeelingSummary`. The patterns reload after energy, a symptom, or an answer to the Ghost prompt is logged on the Dashboard. Checked in Chrome on 2026-12-30.
+- [x] Add the Insights page.
+  - `/insights`: a larger energy chart with each rating, the usual days of each symptom, and the number of cycles behind each pattern. Checked in Chrome on 2026-12-30.
+- [x] Avoid presenting correlations as proof of causation.
+  - The Dashboard says "usually", and the Insights page says that patterns are not proof of a cause.
 
 ## Milestone 7 — Task Planner
 

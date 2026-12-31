@@ -6,8 +6,17 @@ import { ApiError } from "../../services/apiClient";
 
 const TODAY = "2026-12-26";
 const activeCycle = { id: 7, actualStartDate: "2026-12-01", actualEndDate: "2026-12-05" };
+const cycleWithoutEnd = { ...activeCycle, actualEndDate: null };
 // 15 days after the active cycle's start
 const EARLIEST_START = "2026-12-16";
+
+const dailyLogs = {
+  options: [],
+  energyLogs: [],
+  symptomLogs: [],
+  loading: false,
+  loadError: null,
+};
 
 function renderPanel(props = {}) {
   const handlers = {
@@ -28,6 +37,7 @@ function renderPanel(props = {}) {
       activeCycle={activeCycle}
       earliestStart={EARLIEST_START}
       events={[]}
+      dailyLogs={dailyLogs}
       {...handlers}
       {...props}
     />
@@ -59,6 +69,20 @@ describe("DayPanel", () => {
     expect(screen.getByRole("textbox", { name: "New task" })).toBeInTheDocument();
   });
 
+  it("offers energy and symptoms for a past date, with symptoms closed at first", () => {
+    renderPanel({ date: "2026-12-20" });
+
+    expect(screen.getByRole("group", { name: "Energy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Log symptoms" })).toBeInTheDocument();
+  });
+
+  it("does not offer energy or symptoms for a future date", () => {
+    renderPanel({ date: "2026-12-27" });
+
+    expect(screen.queryByRole("group", { name: "Energy" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Log symptoms" })).not.toBeInTheDocument();
+  });
+
   it("offers no period actions before the active cycle's start", () => {
     renderPanel({ date: "2026-11-30" });
 
@@ -66,8 +90,14 @@ describe("DayPanel", () => {
     expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
   });
 
+  it("does not offer another period end once one is logged", () => {
+    renderPanel({ date: "2026-12-12" });
+
+    expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
+  });
+
   it("offers only the period end inside the current period", () => {
-    renderPanel({ date: "2026-12-03" });
+    renderPanel({ date: "2026-12-03", activeCycle: cycleWithoutEnd });
 
     expect(screen.queryByRole("button", { name: "Log period start" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Period ended on this day" })).toBeInTheDocument();
@@ -96,7 +126,7 @@ describe("DayPanel", () => {
   });
 
   it("logs a period end for the active cycle", async () => {
-    const { onLogEnd } = renderPanel({ date: "2026-12-06" });
+    const { onLogEnd } = renderPanel({ date: "2026-12-06", activeCycle: cycleWithoutEnd });
 
     await userEvent.click(screen.getByRole("button", { name: "Period ended on this day" }));
 

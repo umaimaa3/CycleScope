@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DashboardPage from "./DashboardPage";
 import { getPrediction } from "../services/predictionService";
 import { getSymptomLogs } from "../services/symptomLogService";
+import { saveEnergyLog } from "../services/energyLogService";
+import { getPatterns } from "../services/patternService";
 import { ApiError } from "../services/apiClient";
 import { recordStillLate } from "../services/cycleHistoryService";
 
@@ -16,9 +18,19 @@ vi.mock("../services/cycleHistoryService", () => ({
   recordStillLate: vi.fn(() => Promise.resolve({})),
 }));
 vi.mock("../services/symptomLogService", () => ({
+  getSymptomOptions: vi.fn(() => Promise.resolve([
+    { label: "Focused", positive: true },
+    { label: "Cramps", positive: false },
+  ])),
   getSymptomLogs: vi.fn(),
   addSymptomLog: vi.fn(),
   deleteSymptomLog: vi.fn(),
+}));
+vi.mock("../services/patternService", () => ({ getPatterns: vi.fn() }));
+vi.mock("../services/energyLogService", () => ({
+  getEnergyLogs: vi.fn(() => Promise.resolve([])),
+  saveEnergyLog: vi.fn(),
+  deleteEnergyLog: vi.fn(),
 }));
 
 // The nutrition plate has its own behaviour; only the phase it receives matters here
@@ -26,11 +38,23 @@ vi.mock("../components/nutrition/NutritionPlate", () => ({
   default: ({ phase }) => <p>Nutrition for {phase}</p>,
 }));
 
+const noPatterns = {
+  cycleLength: 28,
+  completedCycles: 0,
+  energyStatus: "NOT_ENOUGH_DATA",
+  averageEnergy: null,
+  energyDays: [],
+  energyEntries: [],
+  energyStretches: [],
+  symptomPatterns: [],
+};
+
 // Today is 2026-12-26 in every test; only Date is faked
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 26, 12, 0));
   getSymptomLogs.mockResolvedValue([]);
+  getPatterns.mockResolvedValue(noPatterns);
 });
 
 afterEach(() => {
@@ -193,6 +217,63 @@ describe("DashboardPage", () => {
     expect(screen.getByText("No estimate is shown while your period is late.")).toBeInTheDocument();
     expect(screen.queryByText(/Estimated Phase/)).not.toBeInTheDocument();
     expect(screen.getByText("Nutrition for Luteal")).toBeInTheDocument();
+  });
+
+  it("logs energy for today", async () => {
+    getPrediction.mockResolvedValue(prediction());
+    saveEnergyLog.mockResolvedValue({ logDate: "2026-12-26", rating: 4 });
+
+    renderDashboard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "4 High" }));
+
+    expect(saveEnergyLog).toHaveBeenCalledWith("2026-12-26", 4);
+    expect(screen.getByRole("button", { name: "4 High" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Focused" })).toBeInTheDocument();
+    // The new rating can change the patterns
+    expect(getPatterns).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the person's own pattern and curve instead of general information", async () => {
+    getPrediction.mockResolvedValue(prediction());
+    getPatterns.mockResolvedValue({
+      ...noPatterns,
+      energyStatus: "PATTERN",
+      averageEnergy: 3,
+      energyDays: [{ cycleDay: 9, estimate: 4 }, { cycleDay: 10, estimate: 4.2 }],
+      energyStretches: [{ fromDay: 9, toDay: 10, level: "HIGH", cycles: 4 }],
+    });
+
+    renderDashboard();
+
+    expect(await screen.findByText("Your energy is usually higher around now.")).toBeInTheDocument();
+    expect(screen.getByText("Your Usual Energy")).toBeInTheDocument();
+    expect(screen.queryByText("How you might feel today")).not.toBeInTheDocument();
+    // The same position as today's marker in the phase bar
+    expect(screen.getByTestId("energy-today").style.left)
+      .toBe(screen.getByTestId("phase-marker").style.left);
+  });
+
+  it("falls back to general information when the patterns cannot be loaded", async () => {
+    getPrediction.mockResolvedValue(prediction());
+    getPatterns.mockRejectedValue(new ApiError("Something went wrong.", 500));
+
+    renderDashboard();
+
+    expect(await screen.findByRole("alert"))
+      .toHaveTextContent("Could not load your pattern: Something went wrong.");
+    expect(screen.getByText("How you might feel today")).toBeInTheDocument();
+  });
+
+  it("still shows the cycle when the energy and symptom logs cannot be loaded", async () => {
+    getPrediction.mockResolvedValue(prediction());
+    getSymptomLogs.mockRejectedValue(new ApiError("Something went wrong.", 500));
+
+    renderDashboard();
+
+    expect(await screen.findByText("Current Phase: Follicular")).toBeInTheDocument();
+    expect(await screen.findByRole("alert"))
+      .toHaveTextContent("Could not load your log: Something went wrong.");
   });
 
   it("shows the backend's message when loading fails", async () => {

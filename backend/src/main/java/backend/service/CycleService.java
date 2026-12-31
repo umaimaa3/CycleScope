@@ -2,6 +2,7 @@ package backend.service;
 
 import backend.exception.InvalidRequestException;
 import backend.model.CycleData;
+import backend.prediction.engine.PredictionEngine;
 import backend.repository.CycleRepository;
 import java.time.LocalDate;
 import backend.workspace.CurrentWorkspace;
@@ -16,7 +17,7 @@ public class CycleService {
     private static final int MIN_CYCLE_LENGTH = 15;
     private static final int MAX_CYCLE_LENGTH = 60;
     private static final int MIN_PERIOD_LENGTH = 1;
-    private static final int MAX_PERIOD_LENGTH = 15;
+    private static final int MAX_PERIOD_LENGTH = PredictionEngine.MAXIMUM_PERIOD_LENGTH;
 
     // Repository used to access CycleData records in the database
     private final CycleRepository cycleRepository;

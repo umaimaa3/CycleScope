@@ -2,16 +2,15 @@ import { useState, useEffect } from "react";
 import PhaseTimeline from "../components/PhaseTimeline";
 import GhostPrompt from "../components/GhostPrompt";
 import NutritionPlate from "../components/nutrition/NutritionPlate";
-import { phaseInfo } from "../data/phaseInfo";
 import { Link } from "react-router-dom";
 import { getPrediction } from "../services/predictionService";
+import { getPatterns } from "../services/patternService";
 import { toIsoDate } from "../utils/dateUtils";
 import { describeCycle } from "../utils/displayPhase";
-import {
-  getSymptomLogs,
-  addSymptomLog,
-  deleteSymptomLog
-} from "../services/symptomLogService";
+import DailyLog from "../components/DailyLog";
+import EnergyCurve from "../components/EnergyCurve";
+import FeelingSummary from "../components/FeelingSummary";
+import { useDailyLogs } from "../hooks/useDailyLogs";
 
 // Formats a backend "YYYY-MM-DD" date as MM/DD/YYYY
 function formatDate(dateString) {
@@ -53,35 +52,17 @@ function DashboardPage() {
   // Incremented to reload the prediction after a period is logged
   const [reloadCount, setReloadCount] = useState(0);
 
-  const [symptomLogs, setSymptomLogs] = useState([]);
-  const [pendingSymptom, setPendingSymptom] = useState(null);
-  const [editingLog, setEditingLog] = useState(null);
+  const dailyLogs = useDailyLogs();
+  const { changeCount } = dailyLogs;
 
-  const symptomOptions = [
-    "Cramps",
-    "Headache",
-    "Fatigue",
-    "Bloating",
-    "Mood changes",
-    "Back pain",
-    "Acne",
-    "Cravings",
-    "Nausea"
-  ];
-
-  // Errors from symptom changes, shown in the symptom card
-  const [symptomError, setSymptomError] = useState(null);
+  const [patterns, setPatterns] = useState(null);
+  const [patternsLoading, setPatternsLoading] = useState(true);
+  const [patternsError, setPatternsError] = useState(null);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [loadedPrediction, symptoms] = await Promise.all([
-          getPrediction(),
-          getSymptomLogs(),
-        ]);
-
-        setPrediction(loadedPrediction);
-        setSymptomLogs(symptoms);
+        setPrediction(await getPrediction());
       } catch (error) {
         setLoadError(error.message);
       } finally {
@@ -90,6 +71,31 @@ function DashboardPage() {
     }
     loadData();
   }, [reloadCount]);
+
+  // Reloaded after a period, energy, or symptom change. Loaded separately, so
+  // the rest of the page works without patterns
+  useEffect(() => {
+    let outdated = false;
+
+    async function loadPatterns() {
+      try {
+        const loaded = await getPatterns();
+        if (outdated) return;
+        setPatterns(loaded);
+        setPatternsError(null);
+      } catch (error) {
+        if (!outdated) setPatternsError(error.message);
+      } finally {
+        if (!outdated) setPatternsLoading(false);
+      }
+    }
+    loadPatterns();
+
+    // Ignore a slower, older response
+    return () => {
+      outdated = true;
+    };
+  }, [reloadCount, changeCount]);
 
   if (loading) {
     return <p style={{ padding: "2rem" }}>Loading cycle data...</p>;
@@ -108,50 +114,11 @@ function DashboardPage() {
 
   const cycle = describeCycle(prediction);
 
-  const currentPhaseInfo = phaseInfo[cycle.phase];
-
-  const todaysSymptoms = symptomLogs.filter(
-    (log) => log.logDate === todayKey
-  );
-
-  // Adds a symptom, or replaces an existing log when editing
-  async function handleSaveSymptom(level) {
-    setSymptomError(null);
-
-    try {
-      if (editingLog) {
-        await deleteSymptomLog(editingLog.id);
-      }
-
-      const saved = await addSymptomLog(todayKey, pendingSymptom, level);
-
-      setSymptomLogs((prev) => [
-        ...prev.filter((log) => !editingLog || log.id !== editingLog.id),
-        saved
-      ]);
-    } catch (error) {
-      setSymptomError(error.message);
-    }
-
-    setPendingSymptom(null);
-    setEditingLog(null);
-  }
-
-  async function handleDeleteSymptom(id) {
-    setSymptomError(null);
-
-    try {
-      await deleteSymptomLog(id);
-      setSymptomLogs(symptomLogs.filter((log) => log.id !== id));
-    } catch (error) {
-      setSymptomError(error.message);
-    }
-  }
-
   return (
     <div style={{ 
       padding: "2rem" ,
-      width: "100%"
+      width: "100%",
+      boxSizing: "border-box"
       }}> 
 
       <h1>CycleScope Dashboard</h1>
@@ -237,13 +204,15 @@ function DashboardPage() {
             </>
           )}
 
-          <h3 style={{ marginTop: "1rem" }}>How you might feel today</h3>
-          <ul>
-            {currentPhaseInfo.symptoms.map((symptom, index) => (
-              <li key={index}>{symptom}</li>
-            ))}
-          </ul>
-          <p>{currentPhaseInfo.message}</p>
+          {patternsError && <p role="alert">Could not load your pattern: {patternsError}</p>}
+
+          {patternsLoading ? (
+            <p>Loading your pattern...</p>
+          ) : (
+            <FeelingSummary patterns={patterns} phase={cycle.phase} cycleDay={cycle.cycleDay} />
+          )}
+
+          {patterns && <EnergyCurve patterns={patterns} cycleDay={cycle.cycleDay} />}
 
           <PhaseTimeline
             cycleDay={cycle.cycleDay}
@@ -267,7 +236,7 @@ function DashboardPage() {
           }}
         >
 
-          {/* Symptoms Card*/}
+          {/* Energy and symptoms card */}
           <div
             style={{
               background: "#f9fafb",
@@ -275,94 +244,8 @@ function DashboardPage() {
               borderRadius: "12px"
             }}
           >
-
-            <h2>Today's Symptom Log</h2>
-
-            {symptomError && <p role="alert">{symptomError}</p>}
-
-            {pendingSymptom && (
-              <div style={{ marginBottom: "1rem" }}>
-                <p style={{ fontWeight: "600", marginBottom: "0.5rem" }}>
-                  How would you rate this today?
-                </p>
-
-                <div style={{ display: "flex", gap: "8px" }}>
-                  {[1, 2, 3, 4, 5].map((level) => (
-                    <button
-                      key={level}
-                      onClick={() => handleSaveSymptom(level)}
-                      style={{
-                        border: "none",
-                        borderRadius: "999px",
-                        padding: "6px 10px",
-                        cursor: "pointer",
-                        background: "#e2e8f0"
-                      }}
-                    >
-                      {level}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "1rem" }}>
-
-              {symptomOptions.map((symptom) => {
-                const existingLog = todaysSymptoms?.find(
-                  (log) => log.symptom === symptom
-                );
-
-                const isSelected = Boolean(existingLog);
-
-                return (
-                  <button
-                    key={symptom}
-                      onClick={() => {
-                        setPendingSymptom(symptom);
-                        setEditingLog(existingLog || null);
-                      }}
-                      style={{
-                        border: "none",
-                        borderRadius: "999px",
-                        padding: "8px 12px",
-                        cursor: "pointer",
-                        background: isSelected ? "#d8b4fe" : "#e2e8f0",
-                        fontWeight: isSelected ? "600" : "400",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px"
-                      }}
-                    >
-                      {/* symptom label + intensity */}
-                      <span>
-                        {isSelected && existingLog?.intensity
-                          ? `${symptom} • ${existingLog.intensity}`
-                          : symptom}
-                      </span>
-
-                      {/* DELETE BUTTON */}
-                      {isSelected && (
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation(); // prevents opening edit modal
-                            handleDeleteSymptom(existingLog.id);
-                          }}
-                          style={{
-                            marginLeft: "4px",
-                            fontSize: "14px",
-                            cursor: "pointer",
-                            opacity: 0.7
-                          }}
-                        >
-                          ✕
-                        </span>
-                      )}
-                    
-                  </button>
-                );
-              })}
-            </div>
+            <h2 style={{ marginTop: 0 }}>How are you today?</h2>
+            <DailyLog date={todayKey} logs={dailyLogs} />
           </div>
 
           {/* Nutrition Card*/}

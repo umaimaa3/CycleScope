@@ -44,7 +44,9 @@
 
 - **Calendar Event:** A dated note or commitment on the calendar (`CalendarEvent`). Not a planner task.
 - **Task:** A schedulable item for the task planner. Separate from `CalendarEvent`. Not yet implemented.
-- **Energy Log:** A user's single energy rating for one day. Not yet implemented.
+- **Energy Log:** A user's single energy rating for one day, from 1 (very low) to 5 (very high).
+- **Energy Stretch:** Consecutive cycle days on which a person's energy is usually higher or lower than their own average.
+- **Usual Days:** Consecutive cycle days on which a person often logs the same symptom.
 
 ## Source of Truth
 

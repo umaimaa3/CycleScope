@@ -11,13 +11,13 @@ Claude must inspect the actual repository to verify the current package structur
 
 ### Current data flow
 
-React pages call the backend through `fetch` wrappers in `src/services/`. Controllers delegate to services, services use Spring Data JPA repositories, and Hibernate maps entities to PostgreSQL. Predictions are calculated on each request by `PredictionService` and `PredictionEngine` and are not stored.
+React pages call the backend through `fetch` wrappers in `src/services/`. Controllers delegate to services, services use Spring Data JPA repositories, and Hibernate maps entities to PostgreSQL. Predictions are calculated on each request by `PredictionService` and `PredictionEngine` and are not stored. Energy and symptom patterns (`GET /api/patterns`) work the same way: `PatternService` loads the history and the pure class `PatternEngine` finds the patterns.
 
 ### Known gaps in the current implementation
 
 Verified by inspecting the code on 2026-11-10. These describe the current state, not the target design. Remove an item once it is resolved.
 
-- There is no task, energy, or planner code.
+- There is no task or planner code.
 - The frontend API URLs are hardcoded to `http://localhost:8080`. Allowed CORS origins are configurable (Section 11).
 - The `cycle_history.status` check constraint still allows values from an earlier version of `CycleStatus` (such as `PREDICTED`). It is harmless because `ACTIVE` and `COMPLETED` are allowed, and is preserved in `V1__baseline.sql`. Removing the outdated values needs a new migration.
 

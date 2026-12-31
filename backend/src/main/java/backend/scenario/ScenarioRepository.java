@@ -14,7 +14,8 @@ import java.util.List;
 public class ScenarioRepository {
 
     private static final List<String> VISITOR_TABLES =
-            List.of("cycle_data", "cycle_history", "symptom_log", "calendar_event");
+            List.of("cycle_data", "cycle_history", "symptom_log", "energy_log",
+                    "calendar_event");
 
     private final JdbcClient jdbcClient;
 
@@ -79,6 +80,14 @@ public class ScenarioRepository {
                 FROM scenario_symptom
                 WHERE scenario_key = :scenario
                 ORDER BY day_offset, id
+                """, workspaceId, scenario, today);
+
+        copy("""
+                INSERT INTO energy_log (workspace_id, log_date, rating)
+                SELECT :workspaceId, CAST(:today AS date) + day_offset, rating
+                FROM scenario_energy
+                WHERE scenario_key = :scenario
+                ORDER BY day_offset
                 """, workspaceId, scenario, today);
 
         copy("""

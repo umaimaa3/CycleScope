@@ -284,6 +284,14 @@ public class CycleHistoryService {
             throw new InvalidRequestException("actualEndDate cannot be in the future.");
         }
 
+        LocalDate latestEndDate = currentCycle.getActualStartDate()
+                .plusDays(PredictionEngine.MAXIMUM_PERIOD_LENGTH - 1);
+
+        if (actualEndDate.isAfter(latestEndDate)) {
+            throw new InvalidRequestException("A period can last at most "
+                    + PredictionEngine.MAXIMUM_PERIOD_LENGTH + " days.");
+        }
+
         currentCycle.setActualEndDate(actualEndDate);
 
         calculateActualPeriodLength(currentCycle);

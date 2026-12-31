@@ -1,5 +1,6 @@
 package backend.integration;
 
+import backend.model.SymptomOption;
 import backend.scenario.Scenario;
 import backend.service.DemoSessionService;
 import backend.workspace.TimeZoneInterceptor;
@@ -26,9 +27,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -101,7 +104,7 @@ class ScenarioIntegrationTest {
     private String visibleData(String token) throws Exception {
         StringBuilder data = new StringBuilder();
         for (String path : List.of("/api/cycle", "/api/cycle-history", "/api/prediction",
-                "/api/symptoms", "/api/calendar-events")) {
+                "/api/symptoms", "/api/energy-logs", "/api/calendar-events")) {
             data.append(body(token, path)
                     .replaceAll("\"id\":\\d+", "")
                     .replaceAll("\"(created|updated)At\":\"[^\"]*\"", ""));
@@ -112,7 +115,7 @@ class ScenarioIntegrationTest {
     private String templates() {
         StringBuilder rows = new StringBuilder();
         for (String table : List.of("scenario", "scenario_cycle",
-                "scenario_symptom", "scenario_calendar_event")) {
+                "scenario_symptom", "scenario_energy", "scenario_calendar_event")) {
             rows.append(jdbcClient.sql("SELECT * FROM " + table + " ORDER BY 1, 2")
                     .query().listOfRows());
         }
@@ -148,6 +151,17 @@ class ScenarioIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[?(@.eventDate == '" + TODAY.plusDays(3) + "')].eventText")
                         .value("Dentist appointment"));
+    }
+
+    @Test
+    void scenarioSymptomsAreListedOptions() throws Exception {
+
+        String token = createSession("UTC");
+        List<String> logged = JsonPath.read(body(token, "/api/symptoms"), "$[*].symptom");
+        List<String> options = JsonPath.read(body(token, "/api/symptoms/options"), "$[*].label");
+
+        assertEquals(SymptomOption.values().length, options.size());
+        assertTrue(options.containsAll(logged));
     }
 
     @Test
@@ -204,7 +218,48 @@ class ScenarioIntegrationTest {
         assertEquals(templatesBefore, templates());
     }
 
+    @Test
+    void newSessionHasEnergyHistoryButNoneForToday() throws Exception {
+
+        String energy = body(createSession("UTC"), "/api/energy-logs");
+        List<String> dates = JsonPath.read(energy, "$[*].logDate");
+
+        assertEquals(TODAY.minusDays(182).toString(), dates.get(0));
+        assertEquals(TODAY.minusDays(1).toString(), dates.get(dates.size() - 1));
+
+        // Some days are missing on purpose
+        assertEquals(159, dates.size());
+    }
+
+    // The patterns the fictional data was written to show
+    @Test
+    void newSessionShowsItsEnergyAndSymptomPatterns() throws Exception {
+
+        String patterns = body(createSession("UTC"), "/api/patterns");
+
+        assertEquals("PATTERN", JsonPath.read(patterns, "$.energyStatus"));
+        assertEquals(6, JsonPath.<Integer>read(patterns, "$.completedCycles"));
+        assertEquals(29, JsonPath.<Integer>read(patterns, "$.energyDays.length()"));
+        assertEquals(
+                List.of("LOW 1-3", "HIGH 9-17", "LOW 25-29"),
+                describe(patterns, "$.energyStretches[*]", "level"));
+        assertEquals(
+                List.of("Cramps 1-3", "Fatigue 1-4", "Focused 9-10", "Motivated 10-11",
+                        "Sociable 14-15", "Cravings 27-28", "Bloating 28-29"),
+                describe(patterns, "$.symptomPatterns[*]", "symptom"));
+    }
+
+    private static List<String> describe(String json, String path, String name) {
+        List<Map<String, Object>> found = JsonPath.read(json, path);
+        return found.stream()
+                .map(item -> item.get(name) + " " + item.get("fromDay") + "-" + item.get("toDay"))
+                .toList();
+    }
+
     private void changeEverything(String token) throws Exception {
+
+        send(token, HttpMethod.PUT, "/api/energy-logs/" + TODAY, "{\"rating\": 5}")
+                .andExpect(status().isOk());
 
         int symptomId = JsonPath.read(body(token, "/api/symptoms"), "$[0].id");
 

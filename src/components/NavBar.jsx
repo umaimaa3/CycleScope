@@ -20,6 +20,7 @@ function Navbar() {
     >
       <Link to="/" style={linkStyle}>Dashboard</Link>
       <Link to="/calendar" style={linkStyle}>Calendar</Link>
+      <Link to="/insights" style={linkStyle}>Insights</Link>
       <Link to="/nutrition" style={linkStyle}>Nutrition</Link>
     </nav>
   );

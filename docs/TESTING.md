@@ -258,13 +258,13 @@ Deferred; see `ROADMAP.md`.
 
 ## 9. Symptoms, Energy, and Analytics
 
-- [ ] Symptoms are associated with the correct recorded dates.
-- [ ] At most one energy rating is stored per day.
-- [ ] Incomplete history is handled.
-- [ ] Aggregations match known sample data.
-- [ ] Missing data does not produce misleading results.
-- [ ] Trends are described as associations rather than proven causes.
-- [ ] Only relevant user-authorized data is used.
+- [x] Symptoms are associated with the correct recorded dates.
+- [x] At most one energy rating is stored per day.
+- [x] Incomplete history is handled.
+- [x] Aggregations match known sample data.
+- [x] Missing data does not produce misleading results.
+- [x] Trends are described as associations rather than proven causes.
+- [x] Only relevant user-authorized data is used.
 
 ## 10. Task Planner
 
@@ -377,3 +377,14 @@ Do not mark a test as passed if it was not run.
 - Manual checks performed: On 2026-12-29, V5 was applied to the development database after a backup (`cyclescope-2026-12-29-pre-v5.dump`); existing rows were unchanged. In headless Chrome, a new session opened on cycle day 12 with the scenario data, and reset restored a deleted event. Expiring a test session first caused an endless reload, because Chrome stored the 410 response and returned it for the new session. After API responses were sent with `no-store`, the tab started one new session, stayed on the same page, and showed the notice until it was dismissed. The clean-up job deleted only the expired session.
 - Known failures: None.
 - Remaining limitations: Browser caching is not simulated by the automated tests, which check only the `no-store` header. There is no reset button yet (Milestone 8). Two simultaneous period starts or first setup saves can still make one request fail with 500.
+
+### Record: Milestone 6 — Symptoms, Daily Energy, and Patterns
+
+- Milestone: Milestone 6 — Symptoms, Daily Energy, and Patterns.
+- Expected behavior: The decisions in `PROJECT_SPEC.md` Section 7.
+- Tests added or updated: Backend: new `PatternEngineTest` (made-up people with known patterns, and random people with a fixed seed) and `PatternServiceTest`; `ScenarioIntegrationTest` checks the exact patterns in the demo data; `WorkspaceIsolationIntegrationTest` covers energy logs and patterns. Frontend: new `DailyLog`, `EnergyCurve`, `FeelingSummary`, and `InsightsPage` tests; `DashboardPage`, `CalendarPage`, and `DayPanel` tests updated.
+- Automated tests run: 2026-12-30, backend — 268 run, 0 failures, 0 errors, 0 skipped. `npm test` (from PowerShell) — 17 files, 105 tests, all passed.
+- Build result: Backend compiled as part of the test run. Frontend build passed. `npm run lint` reports no errors.
+- Manual checks performed: On 2026-12-30, V6 was applied to the development database after a backup (`cyclescope-2026-12-30-pre-v6.dump`). In headless Chrome against the real backend: energy and symptoms were saved, kept after a reload, and removed on the Dashboard and in the calendar; future dates did not offer them; the energy curve's marker for today matched the phase bar's; and the Insights page fitted windows 1366 and 600 pixels wide.
+- Known failures: None. Two Dashboard tests failed when the computer was busy, because the page took longer than the 1 second Testing Library waits. The wait is now 5 seconds, and Vitest uses half of the processor's threads.
+- Remaining limitations: The messages for steady energy and too little data were checked only by automated tests, because the demo data always has a pattern. The energy chart's hover values need a mouse; the Insights page has the same values in a table.

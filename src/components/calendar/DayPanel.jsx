@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DailyLog from "../DailyLog";
 import { formatDate } from "../../utils/dateUtils";
 
 const buttonStyle = {
@@ -37,12 +38,14 @@ function describeDay(day) {
 
 // The panel for a selected calendar date: its cycle information, period
 // logging and corrections (PROJECT_SPEC.md Section 4, "Calendar" and
-// "Correcting logged dates"), and the date's calendar events.
+// "Correcting logged dates"), its energy and symptoms (today and past dates
+// only), and the date's calendar events.
 //
 // Period actions are offered only for today and past dates. A new start is
 // offered only from earliestStart (the backend's earliestNextStartDate: after
 // the current period, and at least 15 days after the cycle's start); dates
-// inside the current period offer only the period end. The backend enforces
+// inside the current period offer only the period end, until one is logged.
+// Changing a logged end means clearing it first. The backend enforces
 // the same rules and its messages are shown on failure.
 function DayPanel({
   date,
@@ -51,6 +54,7 @@ function DayPanel({
   activeCycle,
   earliestStart,
   events,
+  dailyLogs,
   onLogStart,
   onLogEnd,
   onUndoStart,
@@ -68,7 +72,11 @@ function DayPanel({
 
   const notFuture = date <= today;
   const canLogStart = notFuture && (!activeCycle || (earliestStart != null && date >= earliestStart));
-  const canLogEnd = notFuture && activeCycle != null && date >= activeCycle.actualStartDate;
+  const canLogEnd =
+    notFuture &&
+    activeCycle != null &&
+    activeCycle.actualEndDate == null &&
+    date >= activeCycle.actualStartDate;
   const isActiveStart = activeCycle != null && date === activeCycle.actualStartDate;
   const isActiveEnd = activeCycle != null && date === activeCycle.actualEndDate;
 
@@ -170,6 +178,12 @@ function DayPanel({
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {notFuture && (
+        <div style={sectionStyle}>
+          <DailyLog date={date} logs={dailyLogs} collapseSymptoms />
         </div>
       )}
 

@@ -127,11 +127,13 @@ class WorkspaceIsolationIntegrationTest {
             "POST, /api/cycle-history/start", "POST, /api/cycle-history/1/end",
             "POST, /api/cycle-history/1/still-late",
             "DELETE, /api/cycle-history/1", "DELETE, /api/cycle-history/1/end",
-            "GET, /api/prediction",
+            "GET, /api/prediction", "GET, /api/patterns",
             "GET, /api/calendar-days?from=2026-06-01&to=2026-06-02",
-            "GET, /api/symptoms", "POST, /api/symptoms", "DELETE, /api/symptoms/1",
+            "GET, /api/symptoms", "GET, /api/symptoms/options", "POST, /api/symptoms", "DELETE, /api/symptoms/1",
             "GET, /api/calendar-events", "POST, /api/calendar-events",
             "PUT, /api/calendar-events/1", "DELETE, /api/calendar-events/1",
+            "GET, /api/energy-logs", "PUT, /api/energy-logs/2026-06-10",
+            "DELETE, /api/energy-logs/2026-06-10",
             "POST, /api/demo-sessions/reset"
     })
     void requestsWithoutAValidSessionAreRejected(String method, String path) throws Exception {
@@ -175,6 +177,64 @@ class WorkspaceIsolationIntegrationTest {
     }
 
     @Test
+    void patternsUseOnlyTheSessionsOwnLogs() throws Exception {
+
+        logStart(owner, TODAY.minusDays(10));
+        logStart(other, TODAY.minusDays(10));
+        send(owner, HttpMethod.PUT, "/api/energy-logs/" + TODAY, "{\"rating\": 2}")
+                .andExpect(status().isOk());
+
+        get(owner, "/api/patterns").andExpect(jsonPath("$.energyEntries.length()").value(1));
+        get(other, "/api/patterns").andExpect(jsonPath("$.energyEntries.length()").value(0));
+    }
+
+    @Test
+    void energyIsIsolatedAndHasOneRatingPerDay() throws Exception {
+
+        String path = "/api/energy-logs/2026-06-10";
+
+        send(owner, HttpMethod.PUT, path, "{\"rating\": 2}").andExpect(status().isOk());
+        get(other, "/api/energy-logs").andExpect(jsonPath("$.length()").value(0));
+        send(other, HttpMethod.DELETE, path, null).andExpect(status().isNotFound());
+
+        // The other session has its own rating for the same day
+        send(other, HttpMethod.PUT, path, "{\"rating\": 5}").andExpect(status().isOk());
+
+        // Saving again replaces the rating
+        send(owner, HttpMethod.PUT, path, "{\"rating\": 3}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logDate").value("2026-06-10"))
+                .andExpect(jsonPath("$.rating").value(3));
+        get(owner, "/api/energy-logs")
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].rating").value(3));
+
+        send(owner, HttpMethod.DELETE, path, null).andExpect(status().isOk());
+        get(owner, "/api/energy-logs").andExpect(jsonPath("$.length()").value(0));
+        get(other, "/api/energy-logs").andExpect(jsonPath("$[0].rating").value(5));
+    }
+
+    @Test
+    void invalidEnergyIsRejected() throws Exception {
+
+        String today = "/api/energy-logs/" + TODAY;
+
+        for (String body : new String[] {"{\"rating\": 0}", "{\"rating\": 6}", "{}"}) {
+            send(owner, HttpMethod.PUT, today, body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("rating must be between 1 and 5."));
+        }
+
+        send(owner, HttpMethod.PUT, "/api/energy-logs/" + TODAY.plusDays(1), "{\"rating\": 3}")
+                .andExpect(status().isBadRequest());
+        send(owner, HttpMethod.PUT, "/api/energy-logs/yesterday", "{\"rating\": 3}")
+                .andExpect(status().isBadRequest());
+
+        get(owner, "/api/energy-logs").andExpect(jsonPath("$.length()").value(0));
+        send(owner, HttpMethod.PUT, today, "{\"rating\": 3}").andExpect(status().isOk());
+    }
+
+    @Test
     void calendarEventsAreIsolated() throws Exception {
 
         int id = create(owner, "/api/calendar-events", EVENT.formatted("Dentist"));
@@ -206,7 +266,7 @@ class WorkspaceIsolationIntegrationTest {
             assertNotEquals(eventId, create(token, "/api/calendar-events",
                     EVENT.formatted("Overwritten").replace("{", "{\"id\": " + eventId + ", ")));
             assertNotEquals(symptomId, create(token, "/api/symptoms",
-                    SYMPTOM.formatted("Overwritten").replace("{", "{\"id\": " + symptomId + ", ")));
+                    SYMPTOM.formatted("Headache").replace("{", "{\"id\": " + symptomId + ", ")));
         }
 
         get(owner, "/api/calendar-events")

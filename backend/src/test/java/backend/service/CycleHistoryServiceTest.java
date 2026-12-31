@@ -330,6 +330,28 @@ class CycleHistoryServiceTest {
     }
 
     @Test
+    void periodOfFifteenDaysIsAccepted() {
+
+        givenCycleWithId(CycleStatus.ACTIVE);
+
+        CycleHistory result =
+                cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START.plusDays(14));
+
+        assertEquals(15, result.getActualPeriodLength());
+    }
+
+    @Test
+    void periodLongerThanFifteenDaysIsRejected() {
+
+        givenCycleWithId(CycleStatus.ACTIVE);
+
+        assertThrows(InvalidRequestException.class,
+                () -> cycleHistoryService.recordPeriodEnd(CYCLE_ID, ACTIVE_START.plusDays(15)));
+
+        verify(cycleHistoryRepository, never()).save(any());
+    }
+
+    @Test
     void endRecordsInclusivePeriodLengthWithoutCompletingCycle() {
 
         CycleHistory cycle = givenCycleWithId(CycleStatus.ACTIVE);

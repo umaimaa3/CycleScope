@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { phaseInfo } from "../data/phaseInfo";
+import { useDailyLogs } from "../hooks/useDailyLogs";
 import DayPanel from "../components/calendar/DayPanel";
 import { addDays, parseIsoDate, toIsoDate } from "../utils/dateUtils";
 import { getPrediction } from "../services/predictionService";
@@ -78,6 +79,8 @@ function CalendarPage() {
 
   // Incremented after a period change, to reload cycle data and calendar days
   const [reloadCount, setReloadCount] = useState(0);
+
+  const dailyLogs = useDailyLogs();
 
   const gridStart = gridStartFor(monthStart);
   const gridStartKey = toIsoDate(gridStart);
@@ -299,6 +302,7 @@ function CalendarPage() {
             activeCycle={activeCycle}
             earliestStart={prediction.earliestNextStartDate}
             events={eventsOn(selectedDate)}
+            dailyLogs={dailyLogs}
             onLogStart={handleLogStart}
             onLogEnd={handleLogEnd}
             onUndoStart={handleUndoStart}
