@@ -199,20 +199,20 @@ Decisions are recorded in `ARCHITECTURE.md` Section 4 (2026-12-29). Recovering f
 
 ## Milestone 6 — Symptoms, Daily Energy, and Patterns
 
-- [ ] Audit existing symptom tracking.
-- [ ] Define any missing symptom data structures.
-- [ ] Add daily energy logging (one rating per day).
-  - Rating scale not finalized; 1–5 proposed.
-- [ ] Add positive symptom options alongside the existing ones (`PROJECT_SPEC.md` Section 6).
-- [ ] Associate recorded symptoms and energy with dates and relevant cycle context.
-- [ ] Create historical aggregation logic.
-  - Group by cycle day, not only by phase (`PROJECT_SPEC.md` Section 6).
-- [ ] Display useful symptom and cycle trends.
-- [ ] Handle incomplete data and uncertain phase assignments.
-- [ ] Avoid presenting correlations as proof of causation.
+Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
+
+- [x] Audit existing symptom tracking.
+  - Symptoms are logged on the Dashboard for today only. The backend accepts any text up to 255 characters as a symptom.
+- [x] Stop a logged period end from being replaced by accident, and limit periods to 15 days.
+- [ ] Add daily energy logging and positive symptom options in the backend.
 - [ ] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
   - Negative symptoms were added in Milestone 5.
-- [ ] Test analytics against known sample data.
+- [ ] Log energy and symptoms on the Dashboard and in the calendar's day panel.
+- [ ] Find energy and symptom patterns by cycle day.
+- [ ] Test the patterns with made-up people: hard days 1–2, hard days 3–5, a mid-cycle low, no pattern, and too little data.
+- [ ] Show the energy curve and the person's own pattern on the Dashboard, with general information as the fallback.
+- [ ] Add the Insights page.
+- [ ] Avoid presenting correlations as proof of causation.
 
 ## Milestone 7 — Task Planner
 

@@ -178,6 +178,7 @@ Decided on 2026-12-26, after a browser test showed that days of the same period 
 
 - A new period start cannot fall inside the active cycle's current period: from its start through the logged end, or through the start plus the predicted period length minus one day when no end is logged. Those dates can only be logged as the period end.
 - A new period start must be at least 15 days after the active cycle's start (`PredictionEngine.MINIMUM_CYCLE_LENGTH`), matching the setup page's minimum cycle length.
+- A period can last at most 15 days (`PredictionEngine.MAXIMUM_PERIOD_LENGTH`), the setup page's maximum. Once a period end is logged, the calendar no longer offers to log one; the visitor clears it first to change it (decided on 2026-12-30).
 - The days between a logged start and a logged end are logged period days; there is no separate logging of individual days.
 - The prediction response returns `earliestNextStartDate`, calculated by the same function the backend uses to validate a start, so the calendar and the Ghost prompt follow the same rule. It is null when no cycle has been logged. The calendar offers "Log period start" only from that date and shows no hint on earlier dates (decided on 2026-12-26).
 
@@ -270,7 +271,7 @@ Help users plan tasks across a week or month using practical constraints, their 
 ### Confirmed decisions
 
 - **`CalendarEvent` and `Task` are separate concepts for now.** A `CalendarEvent` is a dated note or commitment; a `Task` is a schedulable item for the planner. Whether they should later be merged, or whether events should reduce a day's available capacity, is undecided.
-- **Daily energy tracking.** Energy is recorded as one rating per day. The rating scale is not finalized; 1–5 has been proposed.
+- **Daily energy tracking.** Energy is recorded as one rating per day, from 1 to 5 (Section 7).
 - **Visitor control.** Visitors can change energy levels and tasks and regenerate the schedule.
 - **Explainable patterns, not ML.** Patterns are found with transparent rule- or statistics-based calculations over the user's own logged energy and symptoms, not machine learning.
 
@@ -280,7 +281,7 @@ Decided on 2026-12-29. In order of priority:
 
 1. The daily energy rating, the most direct signal.
 2. Logged symptoms, both negative and positive, which refine and explain it. Positive options are Focused, Motivated, Good mood, Calm, and Sociable. "High energy" is left out because the rating covers it. Positive logging also separates a good day from a day with nothing logged.
-3. General phase information, only as a fallback when there is not enough history for that part of the cycle, and always labelled as general.
+3. General phase information, only as a fallback when there is not enough history for that part of the cycle, and always labelled as general. It affects a schedule only slightly.
 
 ### Potential inputs
 
@@ -315,27 +316,50 @@ Ideas to review when the milestone begins: a task type (focus, physical, social,
 
 The current proposal, for review when the milestone begins:
 
-Use cycle days, not only phases, when looking for patterns. Symptoms and energy often change within a phase: for example, days 1 and 2 of a period can be much harder than its last days, and one average for the whole phase would be wrong for both. The demo scenario's symptoms follow this pattern as this fictional person's history, not as a general rule. Decided on 2026-12-29.
+Use the estimate for each cycle day (Section 7), not phases, when looking for patterns. Symptoms and energy often change within a phase: for example, days 1 and 2 of a period can be much harder than its last days, and one average for the whole phase would be wrong for both. The demo scenario's symptoms follow this pattern as this fictional person's history, not as a general rule. Decided on 2026-12-29.
 
-1. Estimate expected energy for each upcoming day from the average logged energy and symptom intensity for the same cycle phase or cycle-day range in past cycles, requiring a minimum number of observations.
+1. Estimate expected energy for each upcoming day from the energy estimate for its cycle day (Section 7), falling back to general phase information.
 2. Use a visitor's logged energy for a day in place of the estimate.
 3. Place tasks by deadline and priority, assigning higher-effort tasks to higher-energy days within each day's available time.
 4. Explain each placement and report tasks that cannot be scheduled.
 5. Treat generated schedules as derived data that is recalculated rather than persisted.
 
-## 7. Feature D — Symptoms and Analytics
+## 7. Feature D — Symptoms, Energy, and Patterns
 
-Symptoms and analytics support the main features rather than replacing them.
+Symptoms, energy, and patterns support the main features rather than replacing them.
 
-Potential capabilities include:
+### Logging (decided)
 
-- Recording symptoms against dates and cycles.
-- Summarizing symptom frequency and trends.
-- Exploring relationships between self-reported symptoms and cycle phases.
-- Using the user's own historical patterns as optional scheduler context.
-- Presenting trends without asserting that an association proves causation.
+Decided on 2026-12-30:
 
-Inspect existing symptom tracking before designing new tables or endpoints.
+- **Energy:** one rating per day from 1 to 5 (Very low, Low, Medium, High, Very high). Saving again for the same date replaces the rating.
+- **Symptoms:** the existing nine options, plus the positive options Focused, Motivated, Good mood, Calm, and Sociable. Each has an intensity from 1 to 5. The backend knows which options are positive and accepts only listed options, so visitors cannot enter free text here.
+- Both can be logged for today on the Dashboard, and for today or a past date in the calendar's day panel. Future dates are rejected.
+
+### Finding patterns (decided)
+
+Decided on 2026-12-30. Cycle days are not put into fixed groups, because people differ; the app finds each person's own stretches. All calculations are in the backend, in a pure class like `PredictionEngine`.
+
+1. **Cycles used:** the active cycle and the 6 most recent completed, non-anomalous cycles.
+2. **Lining up cycles of different lengths:** days up to ovulation are counted from the cycle's start, and later days are counted back from the next period. Days with no equivalent in the predicted cycle length are left out.
+3. **Estimate per cycle day:** the weighted average of the entries for that day (weight 1) and the days before and after it (weight ½). A day needs entries from at least 3 cycles.
+4. **Comparison:** each day's estimate is compared with the person's own average, which is the average of the daily estimates.
+5. **Stretch:** at least 2 consecutive days on the same side of the average, where each differs by at least 0.5 and by at least 2.5 times its standard error, and at least two thirds of the cycles with entries in the stretch agree.
+6. **Symptoms:** a symptom's usual days are at least 2 consecutive cycle days on which it was logged in at least 3 cycles and in at least half of the cycles that have any entry (energy or a symptom) on that day. A day with nothing logged is unknown, not symptom-free.
+
+The standard-error condition was added after a simulation (6 cycles, 85% of days logged, 400 made-up people). Without it, a pattern was reported for 18% of people who had none, and for 56% with only 3 cycles. With it, this fell to 2% and 4%. Clear patterns were still found for 86–99% of people with 6 cycles, but only for 45–64% with 3, so a missing pattern early on does not mean that there is none. For symptoms, a similar simulation gave false patterns for 0–1% of people. With 6 cycles, it found strong patterns for 89% of people and milder ones for 53–68%; with 3 cycles, at most 15%. Allowing single days, or counting neighbouring days, gave far more false patterns.
+
+### What is shown (decided)
+
+| Situation | Shown |
+|---|---|
+| A pattern was found | The person's own pattern and the number of cycles it is based on |
+| No pattern, and either fewer than 6 completed cycles or estimates for under 80% of cycle days | General phase information, labelled as general, and a short invitation to keep logging |
+| No pattern with 6 completed cycles and estimates for at least 80% of cycle days | "Your energy looks fairly steady across your cycle." General information is not shown, because it would contradict their own data |
+
+- **Dashboard:** the energy curve above the Cycle Progress bar, on the same scale and with the same marker for today. When there is a pattern, a sentence about it replaces "How you might feel today".
+- **Insights page:** a larger energy chart with individual entries, each symptom's usual days, and the number of cycles behind each pattern. It uses the same backend result as the Dashboard.
+- Patterns are described as what this person's history shows, never as proof of a cause.
 
 ## 8. Privacy and Responsible Behavior
 
@@ -360,7 +384,6 @@ Prioritize completing, testing, and deploying the public demo and its cycle-trac
 Maintain an explicit list of unresolved questions, including:
 
 - Task data model, scheduling algorithm, and planner UI.
-- Energy rating scale.
 - Which symptom data should influence scheduling.
 - Whether `CalendarEvent` and `Task` should eventually be merged, or whether events should reduce available time.
 - Per-session data limits.
