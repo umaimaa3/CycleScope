@@ -125,6 +125,9 @@ public class PredictionEngine {
     // Shortest allowed actual cycle length, matching the setup page's minimum
     public static final int MINIMUM_CYCLE_LENGTH = 15;
 
+    // Longest allowed period length, for the setup page and for logged periods
+    public static final int MAXIMUM_PERIOD_LENGTH = 15;
+
     // Last day of the active cycle's current period: the logged end, or the
     // start plus the predicted period length when no end is logged
     public static LocalDate calculateCurrentPeriodEndDate(

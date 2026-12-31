@@ -6,6 +6,7 @@ import { ApiError } from "../../services/apiClient";
 
 const TODAY = "2026-12-26";
 const activeCycle = { id: 7, actualStartDate: "2026-12-01", actualEndDate: "2026-12-05" };
+const cycleWithoutEnd = { ...activeCycle, actualEndDate: null };
 // 15 days after the active cycle's start
 const EARLIEST_START = "2026-12-16";
 
@@ -66,8 +67,14 @@ describe("DayPanel", () => {
     expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
   });
 
+  it("does not offer another period end once one is logged", () => {
+    renderPanel({ date: "2026-12-12" });
+
+    expect(screen.queryByRole("button", { name: "Period ended on this day" })).not.toBeInTheDocument();
+  });
+
   it("offers only the period end inside the current period", () => {
-    renderPanel({ date: "2026-12-03" });
+    renderPanel({ date: "2026-12-03", activeCycle: cycleWithoutEnd });
 
     expect(screen.queryByRole("button", { name: "Log period start" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Period ended on this day" })).toBeInTheDocument();
@@ -96,7 +103,7 @@ describe("DayPanel", () => {
   });
 
   it("logs a period end for the active cycle", async () => {
-    const { onLogEnd } = renderPanel({ date: "2026-12-06" });
+    const { onLogEnd } = renderPanel({ date: "2026-12-06", activeCycle: cycleWithoutEnd });
 
     await userEvent.click(screen.getByRole("button", { name: "Period ended on this day" }));
 
