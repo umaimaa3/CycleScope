@@ -149,7 +149,8 @@ class SessionExpiryIntegrationTest {
     @Test
     void cleanUpDeletesOnlyExpiredSessionsAndTheirData() throws Exception {
 
-        List<String> tables = List.of("cycle_data", "cycle_history", "symptom_log", "calendar_event");
+        List<String> tables = List.of("cycle_data", "cycle_history", "symptom_log",
+                "energy_log", "calendar_event");
         DemoSession expired = createSession();
 
         now = START.plusSeconds(1);

@@ -259,7 +259,7 @@ Deferred; see `ROADMAP.md`.
 ## 9. Symptoms, Energy, and Analytics
 
 - [ ] Symptoms are associated with the correct recorded dates.
-- [ ] At most one energy rating is stored per day.
+- [x] At most one energy rating is stored per day.
 - [ ] Incomplete history is handled.
 - [ ] Aggregations match known sample data.
 - [ ] Missing data does not produce misleading results.

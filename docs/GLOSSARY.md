@@ -44,7 +44,7 @@
 
 - **Calendar Event:** A dated note or commitment on the calendar (`CalendarEvent`). Not a planner task.
 - **Task:** A schedulable item for the task planner. Separate from `CalendarEvent`. Not yet implemented.
-- **Energy Log:** A user's single energy rating for one day. Not yet implemented.
+- **Energy Log:** A user's single energy rating for one day, from 1 (very low) to 5 (very high).
 
 ## Source of Truth
 

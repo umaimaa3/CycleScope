@@ -103,7 +103,7 @@ class ScenarioIntegrationTest {
     private String visibleData(String token) throws Exception {
         StringBuilder data = new StringBuilder();
         for (String path : List.of("/api/cycle", "/api/cycle-history", "/api/prediction",
-                "/api/symptoms", "/api/calendar-events")) {
+                "/api/symptoms", "/api/energy-logs", "/api/calendar-events")) {
             data.append(body(token, path)
                     .replaceAll("\"id\":\\d+", "")
                     .replaceAll("\"(created|updated)At\":\"[^\"]*\"", ""));
@@ -114,7 +114,7 @@ class ScenarioIntegrationTest {
     private String templates() {
         StringBuilder rows = new StringBuilder();
         for (String table : List.of("scenario", "scenario_cycle",
-                "scenario_symptom", "scenario_calendar_event")) {
+                "scenario_symptom", "scenario_energy", "scenario_calendar_event")) {
             rows.append(jdbcClient.sql("SELECT * FROM " + table + " ORDER BY 1, 2")
                     .query().listOfRows());
         }
@@ -217,7 +217,23 @@ class ScenarioIntegrationTest {
         assertEquals(templatesBefore, templates());
     }
 
+    @Test
+    void newSessionHasEnergyHistoryButNoneForToday() throws Exception {
+
+        String energy = body(createSession("UTC"), "/api/energy-logs");
+        List<String> dates = JsonPath.read(energy, "$[*].logDate");
+
+        assertEquals(TODAY.minusDays(182).toString(), dates.get(0));
+        assertEquals(TODAY.minusDays(1).toString(), dates.get(dates.size() - 1));
+
+        // Some days are missing on purpose
+        assertEquals(159, dates.size());
+    }
+
     private void changeEverything(String token) throws Exception {
+
+        send(token, HttpMethod.PUT, "/api/energy-logs/" + TODAY, "{\"rating\": 5}")
+                .andExpect(status().isOk());
 
         int symptomId = JsonPath.read(body(token, "/api/symptoms"), "$[0].id");
 

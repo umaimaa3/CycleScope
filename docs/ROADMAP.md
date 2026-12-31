@@ -206,8 +206,9 @@ Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
 - [x] Stop a logged period end from being replaced by accident, and limit periods to 15 days.
 - [x] Accept only listed symptoms, including the positive options, in the backend.
   - `SymptomOption`, and `GET /api/symptoms/options` for the frontend.
-- [ ] Add daily energy logging in the backend.
-- [ ] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
+- [x] Add daily energy logging in the backend.
+  - `GET /api/energy-logs`, and `PUT` and `DELETE /api/energy-logs/{date}` (V6).
+- [x] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
   - Negative symptoms were added in Milestone 5.
 - [ ] Log energy and symptoms on the Dashboard and in the calendar's day panel.
 - [ ] Find energy and symptom patterns by cycle day.
