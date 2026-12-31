@@ -1,10 +1,13 @@
 package backend.controller;
 
 import backend.dto.SymptomLogRequest;
+import backend.dto.SymptomOptionResponse;
 import backend.model.SymptomLog;
+import backend.model.SymptomOption;
 import backend.service.SymptomLogService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -26,6 +29,15 @@ public class SymptomLogController {
     @GetMapping
     public List<SymptomLog> getAllSymptoms() {
         return symptomLogService.getAllSymptoms();
+    }
+
+    // GET /api/symptoms/options
+    // Returns the symptoms that can be logged and whether each is positive
+    @GetMapping("/options")
+    public List<SymptomOptionResponse> getSymptomOptions() {
+        return Arrays.stream(SymptomOption.values())
+                .map(option -> new SymptomOptionResponse(option.getLabel(), option.isPositive()))
+                .toList();
     }
 
     // POST /api/symptoms

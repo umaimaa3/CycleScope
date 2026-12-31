@@ -129,7 +129,7 @@ class WorkspaceIsolationIntegrationTest {
             "DELETE, /api/cycle-history/1", "DELETE, /api/cycle-history/1/end",
             "GET, /api/prediction",
             "GET, /api/calendar-days?from=2026-06-01&to=2026-06-02",
-            "GET, /api/symptoms", "POST, /api/symptoms", "DELETE, /api/symptoms/1",
+            "GET, /api/symptoms", "GET, /api/symptoms/options", "POST, /api/symptoms", "DELETE, /api/symptoms/1",
             "GET, /api/calendar-events", "POST, /api/calendar-events",
             "PUT, /api/calendar-events/1", "DELETE, /api/calendar-events/1",
             "POST, /api/demo-sessions/reset"
@@ -206,7 +206,7 @@ class WorkspaceIsolationIntegrationTest {
             assertNotEquals(eventId, create(token, "/api/calendar-events",
                     EVENT.formatted("Overwritten").replace("{", "{\"id\": " + eventId + ", ")));
             assertNotEquals(symptomId, create(token, "/api/symptoms",
-                    SYMPTOM.formatted("Overwritten").replace("{", "{\"id\": " + symptomId + ", ")));
+                    SYMPTOM.formatted("Headache").replace("{", "{\"id\": " + symptomId + ", ")));
         }
 
         get(owner, "/api/calendar-events")

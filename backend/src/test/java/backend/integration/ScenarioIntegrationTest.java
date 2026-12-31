@@ -1,5 +1,6 @@
 package backend.integration;
 
+import backend.model.SymptomOption;
 import backend.scenario.Scenario;
 import backend.service.DemoSessionService;
 import backend.workspace.TimeZoneInterceptor;
@@ -29,6 +30,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -148,6 +150,17 @@ class ScenarioIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[?(@.eventDate == '" + TODAY.plusDays(3) + "')].eventText")
                         .value("Dentist appointment"));
+    }
+
+    @Test
+    void scenarioSymptomsAreListedOptions() throws Exception {
+
+        String token = createSession("UTC");
+        List<String> logged = JsonPath.read(body(token, "/api/symptoms"), "$[*].symptom");
+        List<String> options = JsonPath.read(body(token, "/api/symptoms/options"), "$[*].label");
+
+        assertEquals(SymptomOption.values().length, options.size());
+        assertTrue(options.containsAll(logged));
     }
 
     @Test

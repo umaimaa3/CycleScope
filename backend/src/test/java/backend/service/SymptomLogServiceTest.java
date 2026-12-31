@@ -88,6 +88,14 @@ class SymptomLogServiceTest {
     }
 
     @Test
+    void positiveSymptomIsSaved() {
+
+        symptomLogService.addSymptom(new SymptomLogRequest(TODAY, "Focused", 4));
+
+        assertEquals("Focused", savedSymptom().getSymptom());
+    }
+
+    @Test
     void missingIntensityIsAllowed() {
 
         symptomLogService.addSymptom(
@@ -117,8 +125,8 @@ class SymptomLogServiceTest {
     }
 
     @Test
-    void overlyLongSymptomIsRejected() {
-        assertRejected(new SymptomLogRequest(TODAY, "x".repeat(256), 3));
+    void unlistedSymptomIsRejected() {
+        assertRejected(new SymptomLogRequest(TODAY, "My own words", 3));
     }
 
     @ParameterizedTest

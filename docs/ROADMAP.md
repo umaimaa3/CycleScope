@@ -204,7 +204,9 @@ Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
 - [x] Audit existing symptom tracking.
   - Symptoms are logged on the Dashboard for today only. The backend accepts any text up to 255 characters as a symptom.
 - [x] Stop a logged period end from being replaced by accident, and limit periods to 15 days.
-- [ ] Add daily energy logging and positive symptom options in the backend.
+- [x] Accept only listed symptoms, including the positive options, in the backend.
+  - `SymptomOption`, and `GET /api/symptoms/options` for the frontend.
+- [ ] Add daily energy logging in the backend.
 - [ ] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
   - Negative symptoms were added in Milestone 5.
 - [ ] Log energy and symptoms on the Dashboard and in the calendar's day panel.
