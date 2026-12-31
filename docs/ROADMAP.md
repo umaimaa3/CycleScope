@@ -210,7 +210,8 @@ Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
   - `GET /api/energy-logs`, and `PUT` and `DELETE /api/energy-logs/{date}` (V6).
 - [x] Include fictional energy and positive symptom history in the demo scenario, with some missing days and exceptions.
   - Negative symptoms were added in Milestone 5.
-- [ ] Log energy and symptoms on the Dashboard and in the calendar's day panel.
+- [x] Log energy and symptoms on the Dashboard and in the calendar's day panel.
+  - Both use the `DailyLog` component and the `useDailyLogs` hook. The calendar offers it for today and past dates. Checked in Chrome against the real backend on 2026-12-30.
 - [ ] Find energy and symptom patterns by cycle day.
 - [ ] Test the patterns with made-up people: hard days 1–2, hard days 3–5, a mid-cycle low, no pattern, and too little data.
 - [ ] Show the energy curve and the person's own pattern on the Dashboard, with general information as the fallback.

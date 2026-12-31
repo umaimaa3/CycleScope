@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DailyLog from "../DailyLog";
 import { formatDate } from "../../utils/dateUtils";
 
 const buttonStyle = {
@@ -37,7 +38,8 @@ function describeDay(day) {
 
 // The panel for a selected calendar date: its cycle information, period
 // logging and corrections (PROJECT_SPEC.md Section 4, "Calendar" and
-// "Correcting logged dates"), and the date's calendar events.
+// "Correcting logged dates"), its energy and symptoms (today and past dates
+// only), and the date's calendar events.
 //
 // Period actions are offered only for today and past dates. A new start is
 // offered only from earliestStart (the backend's earliestNextStartDate: after
@@ -52,6 +54,7 @@ function DayPanel({
   activeCycle,
   earliestStart,
   events,
+  dailyLogs,
   onLogStart,
   onLogEnd,
   onUndoStart,
@@ -175,6 +178,12 @@ function DayPanel({
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {notFuture && (
+        <div style={sectionStyle}>
+          <DailyLog date={date} logs={dailyLogs} collapseSymptoms />
         </div>
       )}
 

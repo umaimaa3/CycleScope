@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DashboardPage from "./DashboardPage";
 import { getPrediction } from "../services/predictionService";
 import { getSymptomLogs } from "../services/symptomLogService";
+import { saveEnergyLog } from "../services/energyLogService";
 import { ApiError } from "../services/apiClient";
 import { recordStillLate } from "../services/cycleHistoryService";
 
@@ -16,9 +17,18 @@ vi.mock("../services/cycleHistoryService", () => ({
   recordStillLate: vi.fn(() => Promise.resolve({})),
 }));
 vi.mock("../services/symptomLogService", () => ({
+  getSymptomOptions: vi.fn(() => Promise.resolve([
+    { label: "Focused", positive: true },
+    { label: "Cramps", positive: false },
+  ])),
   getSymptomLogs: vi.fn(),
   addSymptomLog: vi.fn(),
   deleteSymptomLog: vi.fn(),
+}));
+vi.mock("../services/energyLogService", () => ({
+  getEnergyLogs: vi.fn(() => Promise.resolve([])),
+  saveEnergyLog: vi.fn(),
+  deleteEnergyLog: vi.fn(),
 }));
 
 // The nutrition plate has its own behaviour; only the phase it receives matters here
@@ -193,6 +203,30 @@ describe("DashboardPage", () => {
     expect(screen.getByText("No estimate is shown while your period is late.")).toBeInTheDocument();
     expect(screen.queryByText(/Estimated Phase/)).not.toBeInTheDocument();
     expect(screen.getByText("Nutrition for Luteal")).toBeInTheDocument();
+  });
+
+  it("logs energy for today", async () => {
+    getPrediction.mockResolvedValue(prediction());
+    saveEnergyLog.mockResolvedValue({ logDate: "2026-12-26", rating: 4 });
+
+    renderDashboard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "4 High" }));
+
+    expect(saveEnergyLog).toHaveBeenCalledWith("2026-12-26", 4);
+    expect(screen.getByRole("button", { name: "4 High" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Focused" })).toBeInTheDocument();
+  });
+
+  it("still shows the cycle when the energy and symptom logs cannot be loaded", async () => {
+    getPrediction.mockResolvedValue(prediction());
+    getSymptomLogs.mockRejectedValue(new ApiError("Something went wrong.", 500));
+
+    renderDashboard();
+
+    expect(await screen.findByText("Current Phase: Follicular")).toBeInTheDocument();
+    expect(await screen.findByRole("alert"))
+      .toHaveTextContent("Could not load your log: Something went wrong.");
   });
 
   it("shows the backend's message when loading fails", async () => {
