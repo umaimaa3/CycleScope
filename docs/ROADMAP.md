@@ -217,8 +217,10 @@ Decisions are recorded in `PROJECT_SPEC.md` Section 7 (2026-12-30).
 - [x] Test the patterns with made-up people: hard days 1–2, hard days 3–5, a mid-cycle low, no pattern, and too little data.
 - [x] Show the energy curve and the person's own pattern on the Dashboard, with general information as the fallback.
   - `EnergyCurve` and `FeelingSummary`. The patterns reload after energy, a symptom, or an answer to the Ghost prompt is logged on the Dashboard. Checked in Chrome on 2026-12-30.
-- [ ] Add the Insights page.
-- [ ] Avoid presenting correlations as proof of causation.
+- [x] Add the Insights page.
+  - `/insights`: a larger energy chart with each rating, the usual days of each symptom, and the number of cycles behind each pattern. Checked in Chrome on 2026-12-30.
+- [x] Avoid presenting correlations as proof of causation.
+  - The Dashboard says "usually", and the Insights page says that patterns are not proof of a cause.
 
 ## Milestone 7 — Task Planner
 

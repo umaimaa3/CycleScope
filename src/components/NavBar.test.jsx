@@ -14,6 +14,7 @@ describe('Navbar', () => {
 
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar')
+    expect(screen.getByRole('link', { name: 'Insights' })).toHaveAttribute('href', '/insights')
     expect(screen.getByRole('link', { name: 'Nutrition' })).toHaveAttribute('href', '/nutrition')
   })
 })

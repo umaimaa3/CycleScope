@@ -50,6 +50,16 @@ describe("EnergyCurve", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
+  it("adds each rating and the day numbers when detailed", () => {
+    const energyEntries = [{ cycleDay: 1, rating: 1 }, { cycleDay: 1, rating: 2 }];
+
+    render(<EnergyCurve patterns={{ ...patterns, energyEntries }} cycleDay={2} detailed />);
+
+    const entries = screen.getAllByTestId("energy-entry");
+    expect(entries.map((entry) => entry.style.top)).toEqual(["100%", "75%"]);
+    expect(screen.getByTestId("day-numbers")).toHaveTextContent("1510");
+  });
+
   it("shows nothing without any estimates", () => {
     const { container } = render(
       <EnergyCurve patterns={{ ...patterns, energyDays: [], averageEnergy: null }} cycleDay={2} />

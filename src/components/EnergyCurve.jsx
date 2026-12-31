@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ENERGY_LABELS } from "../data/energyLabels";
+import DayNumbers from "./DayNumbers";
 
-const HEIGHT = 120;
 const LINE_COLOUR = "#7c3aed";
 
 // Height of a 1-5 rating in the chart, in percent from the top
@@ -12,10 +12,13 @@ const top = (rating) => ((5 - rating) / 4) * 100;
 // Drawn on the same horizontal scale as PhaseTimeline, with the same position
 // for today, so it can sit directly above it. Days without an estimate leave a
 // gap in the line.
-function EnergyCurve({ patterns, cycleDay }) {
+//
+// detailed is the larger version on the Insights page: it adds each rating as a
+// dot and the day numbers, and leaves the heading and explanation to the page.
+function EnergyCurve({ patterns, cycleDay, detailed = false }) {
   const [hoveredDay, setHoveredDay] = useState(null);
 
-  const { cycleLength, energyDays, energyStretches, averageEnergy } = patterns;
+  const { cycleLength, energyDays, energyEntries, energyStretches, averageEnergy } = patterns;
 
   if (energyDays.length === 0) {
     return null;
@@ -57,15 +60,15 @@ function EnergyCurve({ patterns, cycleDay }) {
   );
 
   return (
-    <div style={{ marginTop: "2rem" }}>
-      <h3>Your Usual Energy</h3>
+    <div style={{ marginTop: detailed ? 0 : "2rem" }}>
+      {!detailed && <h3>Your Usual Energy</h3>}
 
       <div
         role="img"
         aria-label={`Usual energy from day 1 to day ${cycleLength} of your cycle, rated from 1 to 5`}
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHoveredDay(null)}
-        style={{ position: "relative", height: `${HEIGHT}px`, marginTop: "1rem" }}
+        style={{ position: "relative", height: detailed ? "240px" : "120px", marginTop: "1rem" }}
       >
         {/* Rating numbers, outside the plot so it stays aligned with the phase bar */}
         {[1, 3, 5].map((rating) => (
@@ -128,6 +131,25 @@ function EnergyCurve({ patterns, cycleDay }) {
           }}
         />
 
+        {/* Equal ratings on the same day overlap and look darker */}
+        {detailed && energyEntries.map(({ cycleDay: day, rating }, index) => (
+          <div
+            key={index}
+            data-testid="energy-entry"
+            style={{
+              position: "absolute",
+              left: `${left(day)}%`,
+              top: `${top(rating)}%`,
+              width: "10px",
+              height: "10px",
+              borderRadius: "50%",
+              background: LINE_COLOUR,
+              opacity: 0.2,
+              transform: "translate(-50%, -50%)",
+            }}
+          />
+        ))}
+
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -185,9 +207,13 @@ function EnergyCurve({ patterns, cycleDay }) {
         )}
       </div>
 
-      <p style={{ margin: "0.5rem 0 0", fontSize: "0.8rem", color: "#64748b" }}>
-        By cycle day, from 1 (very low) to 5 (very high). The dashed line is your average.
-      </p>
+      {detailed ? (
+        <DayNumbers cycleLength={cycleLength} />
+      ) : (
+        <p style={{ margin: "0.5rem 0 0", fontSize: "0.8rem", color: "#64748b" }}>
+          By cycle day, from 1 (very low) to 5 (very high). The dashed line is your average.
+        </p>
+      )}
     </div>
   );
 }
