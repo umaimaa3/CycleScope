@@ -383,7 +383,7 @@ Do not mark a test as passed if it was not run.
 - Milestone: Milestone 6 — Symptoms, Daily Energy, and Patterns.
 - Expected behavior: The decisions in `PROJECT_SPEC.md` Section 7.
 - Tests added or updated: Backend: new `PatternEngineTest` (made-up people with known patterns, and random people with a fixed seed) and `PatternServiceTest`; `ScenarioIntegrationTest` checks the exact patterns in the demo data; `WorkspaceIsolationIntegrationTest` covers energy logs and patterns. Frontend: new `DailyLog`, `EnergyCurve`, `FeelingSummary`, and `InsightsPage` tests; `DashboardPage`, `CalendarPage`, and `DayPanel` tests updated.
-- Automated tests run: 2026-12-30, backend — 268 run, 0 failures, 0 errors, 0 skipped. `npm test` (from PowerShell) — 17 files, 104 tests, all passed.
+- Automated tests run: 2026-12-30, backend — 268 run, 0 failures, 0 errors, 0 skipped. `npm test` (from PowerShell) — 17 files, 105 tests, all passed.
 - Build result: Backend compiled as part of the test run. Frontend build passed. `npm run lint` reports no errors.
 - Manual checks performed: On 2026-12-30, V6 was applied to the development database after a backup (`cyclescope-2026-12-30-pre-v6.dump`). In headless Chrome against the real backend: energy and symptoms were saved, kept after a reload, and removed on the Dashboard and in the calendar; future dates did not offer them; the energy curve's marker for today matched the phase bar's; and the Insights page fitted windows 1366 and 600 pixels wide.
 - Known failures: None. Two Dashboard tests failed when the computer was busy, because the page took longer than the 1 second Testing Library waits. The wait is now 5 seconds, and Vitest uses half of the processor's threads.

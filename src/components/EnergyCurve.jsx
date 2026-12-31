@@ -4,6 +4,8 @@ import DayNumbers from "./DayNumbers";
 
 const LINE_COLOUR = "#7c3aed";
 
+const axisLabelStyle = { fontSize: "12px", color: "#64748b" };
+
 // Height of a 1-5 rating in the chart, in percent from the top
 const top = (rating) => ((5 - rating) / 4) * 100;
 
@@ -14,7 +16,7 @@ const top = (rating) => ((5 - rating) / 4) * 100;
 // gap in the line.
 //
 // detailed is the larger version on the Insights page: it adds each rating as a
-// dot and the day numbers, and leaves the heading and explanation to the page.
+// dot, and leaves the heading and explanation to the page.
 function EnergyCurve({ patterns, cycleDay, detailed = false }) {
   const [hoveredDay, setHoveredDay] = useState(null);
 
@@ -63,12 +65,16 @@ function EnergyCurve({ patterns, cycleDay, detailed = false }) {
     <div style={{ marginTop: detailed ? 0 : "2rem" }}>
       {!detailed && <h3>Your Usual Energy</h3>}
 
+      <div style={{ ...axisLabelStyle, marginTop: "0.75rem" }}>
+        Energy (1 = very low, 5 = very high)
+      </div>
+
       <div
         role="img"
         aria-label={`Usual energy from day 1 to day ${cycleLength} of your cycle, rated from 1 to 5`}
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHoveredDay(null)}
-        style={{ position: "relative", height: detailed ? "240px" : "120px", marginTop: "1rem" }}
+        style={{ position: "relative", height: detailed ? "240px" : "120px", marginTop: "0.6rem" }}
       >
         {/* Rating numbers, outside the plot so it stays aligned with the phase bar */}
         {[1, 3, 5].map((rating) => (
@@ -207,12 +213,11 @@ function EnergyCurve({ patterns, cycleDay, detailed = false }) {
         )}
       </div>
 
-      {detailed ? (
-        <DayNumbers cycleLength={cycleLength} />
-      ) : (
-        <p style={{ margin: "0.5rem 0 0", fontSize: "0.8rem", color: "#64748b" }}>
-          By cycle day, from 1 (very low) to 5 (very high). The dashed line is your average.
-        </p>
+      <DayNumbers cycleLength={cycleLength} />
+      <div style={{ ...axisLabelStyle, textAlign: "center" }}>Cycle day</div>
+
+      {!detailed && (
+        <p style={{ ...axisLabelStyle, margin: "0.5rem 0 0" }}>The dashed line is your average.</p>
       )}
     </div>
   );
